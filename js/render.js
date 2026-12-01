@@ -2,10 +2,10 @@
 /* Builds the results page (cards, tiles, tables) from compute() output. */
 
 function bandTile(label, value, unit, bands, v, badgeLabel, note, fv) {
-  const t = bandTierAt(bands, v), T = TIERS[t];
+  const band = bandAt(bands, v), T = TIERS[band[2]];
   return `<div class="tile"><div class="k">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>
     ${bandStripSVG(bands, v, fv)}
-    <div style="margin-top:2px"><span class="badge ${T.cls}">${T.icon} ${badgeLabel || T.label}</span></div>
+    <div style="margin-top:2px"><span class="badge ${T.cls}">${T.icon} ${badgeLabel || band[3] || T.label}</span></div>
     ${note ? `<div class="note">${note}</div>` : ""}</div>`;
 }
 
@@ -86,19 +86,19 @@ function render() {
       if (M.bfRfm != null) tiles.push(bandTile("Body fat: Relative Fat Mass (RFM)", fmt(M.bfRfm, 1), "%", bb, M.bfRfm, null, `ACE category: ${aceCategory(S_, M.bfRfm)}. ${S_ === "m" ? 64 : 76} − 20 × height ÷ waist (Woolcott &amp; Bergman 2018; checked against DXA scans).`, v => fmt(v, 0)));
     }
     if (M.bmi != null) tiles.push(bandTile("Body Mass Index", fmt(M.bmi, 1), "kg/m²", B.bmi, M.bmi, bmiCat(M.bmi), `WHO categories; lowest mortality at 20–25 (Global BMI Mortality Collaboration 2016). Healthy weight for your height: ${kg(M.healthyW[0])}–${kg(M.healthyW[1])}. BMI can't tell muscle from fat.`, v => +v.toFixed(1) + ""));
-    if (M.whtr != null) tiles.push(bandTile("Waist-to-height ratio", fmt(M.whtr, 2), "", B.whtr, M.whtr, M.whtr < 0.4 ? "Very slim" : M.whtr < 0.5 ? "Healthy" : M.whtr < 0.6 ? "Increased risk" : "High risk", "Ashwell 2012: 0.4–0.5 healthy, 0.5–0.6 increased risk, 0.6+ high risk.", v => fmt(v, 2)));
+    if (M.whtr != null) tiles.push(bandTile("Waist-to-height ratio", fmt(M.whtr, 2), "", B.whtr, M.whtr, null, "Ashwell 2012: 0.4–0.5 healthy, 0.5–0.6 increased risk, 0.6+ high risk.", v => fmt(v, 2)));
     if (d.waist != null) {
       const [t1, t2] = S_ === "m" ? [94, 102] : [80, 88];
-      tiles.push(bandTile("Waist circumference", imp ? fmt(d.waist / 2.54, 1) : fmt(d.waist, 1), imp ? "in" : "cm", B.waist(S_), d.waist, d.waist <= t1 ? "Low risk" : d.waist <= t2 ? "Increased risk" : "High risk",
+      tiles.push(bandTile("Waist circumference", imp ? fmt(d.waist / 2.54, 1) : fmt(d.waist, 1), imp ? "in" : "cm", B.waist(S_), d.waist, null,
         `WHO: increased risk above ${cmU(t1)}, substantially increased above ${cmU(t2)} ${imp ? "in" : "cm"}.`, cmU));
     }
-    if (M.whr != null) { const cut = S_ === "m" ? 0.90 : 0.85; tiles.push(bandTile("Waist-to-hip ratio", fmt(M.whr, 2), "", B.whr(S_), M.whr, M.whr < cut ? "Low risk" : "High risk", `WHO: at or above ${cut} means substantially increased risk.`, v => fmt(v, 2))); }
-    if (M.bri != null) tiles.push(bandTile("Body Roundness Index", fmt(M.bri, 2), "", B.bri, M.bri, M.bri < 3.41 ? "Very low" : M.bri < 4.45 ? "Low" : M.bri < 5.46 ? "Lowest-risk range" : M.bri < 6.91 ? "Elevated" : "High", "Bands follow mortality by BRI group; lowest at 4.45–5.46, higher at both ends (Zhang et al. 2024, JAMA Netw Open).", v => +v.toFixed(2) + ""));
+    if (M.whr != null) { const cut = S_ === "m" ? 0.90 : 0.85; tiles.push(bandTile("Waist-to-hip ratio", fmt(M.whr, 2), "", B.whr(S_), M.whr, null, `WHO: at or above ${cut} means substantially increased risk.`, v => fmt(v, 2))); }
+    if (M.bri != null) tiles.push(bandTile("Body Roundness Index", fmt(M.bri, 2), "", B.bri, M.bri, null, "Bands follow mortality by BRI group; lowest at 4.45–5.46, higher at both ends (Zhang et al. 2024, JAMA Netw Open).", v => +v.toFixed(2) + ""));
     if (M.absiZ != null) { const g = absiGroup(M.absiZ);
-      tiles.push(bandTile("ABSI z-score", (M.absiZ >= 0 ? "+" : "−") + Math.abs(M.absiZ).toFixed(2), "", B.absiz, M.absiZ, g.label,
-        `ABSI ${M.absi.toFixed(5)} vs. reference ${M.absiMean.toFixed(5)} ± ${M.absiSd.toFixed(5)} (${S_ === "m" ? "men" : "women"}, age ${M.absiAge === 85 ? "85+" : M.absiAge}; Krakauer &amp; Krakauer 2012, NHANES 1999–2004). A reference risk group, not a diagnosis or a personal probability of death.`, v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2))); }
+      tiles.push(bandTile("ABSI z-score", (M.absiZ >= 0 ? "+" : "−") + Math.abs(M.absiZ).toFixed(2), "", B.absiz, M.absiZ, null,
+        `ABSI ${M.absi.toFixed(5)} vs. reference ${M.absiMean.toFixed(5)} ± ${M.absiSd.toFixed(5)} (${S_ === "m" ? "men" : "women"}, age ${M.absiAge === 85 ? "85+" : M.absiAge}; Krakauer &amp; Krakauer 2012, NHANES 1999–2004). A reference risk group, not a diagnosis or a personal probability of death.`, v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(3))); }
     if (M.lbm != null) tiles.push(metricTile("Lean mass / fat mass", kg(M.lbm), "", null, null, `Fat mass: ${kg(M.fatMass)}`));
-    if (M.ffmiN != null) tiles.push(bandTile("Fat-free mass index", fmt(M.ffmiN, 1), "kg/m²", B.ffmi(S_), M.ffmiN, null, "Height-normalized muscularity. Typical: men 18–20, women 14–17. Above ~25 (men) is rare without drugs (Kouri 1995).", v => fmt(v, 0)));
+    if (M.ffmiN != null) tiles.push(bandTile("Fat-free mass index", fmt(M.ffmiN, 1), "kg/m²", B.ffmi(S_), M.ffmiN, null, "Height-normalized muscularity. Typical: men 18–20, women 14–17. Above ~25 (men) is rare without drugs (Kouri 1995).", v => +v.toFixed(1) + ""));
     if (M.targetW != null) tiles.push(metricTile("Weight at healthy body fat", kg(M.targetW), "", null, `${fmt(M.targetBF, 0)}% body fat`, "If you kept your current lean mass."));
     const c = card(`<h2>Body composition</h2><p class="sub">Estimated from your measurements. Tape-measure methods are typically within ±3–4% body fat of lab (DXA) results.</p>`);
     if (M.bf != null) c.appendChild(bodyFatChart(R));

@@ -61,28 +61,35 @@ function absiGroup(z) {
 }
 
 /* ---- colored band strips for body-composition tiles ----
-   Each band: [from, to, tierIndex] in ascending value order. Many body metrics are U-shaped
+   Each band: [from, to, tierIndex, name?] in ascending value order. Many body metrics are U-shaped
    (too low is also a risk), so tiers can go back down on the right. */
+// The optional 4th element of a band is its category name, shown in the tooltip and on the card's badge
+// (falls back to the tier name: Poor / Fair / Average / Good / Excellent).
 const BODY_BANDS = {
-  bf(s, a) { // Gallagher 2000 healthy range by age is the green zone; ACE essential-fat floor
+  bf(s, a) { // Gallagher et al. 2000: underfat / healthy / overweight / obese by age & sex; ACE essential-fat floor
     const [lo, hi] = gallagherRange(s, a), e = s === "m" ? 3 : 11, mid = lo + 0.6 * (hi - lo);
-    const b = [[s === "m" ? 0 : 5, e, 0]];
-    if (lo - 5 > e) b.push([e, lo - 5, 2]);
-    b.push([Math.max(e, lo - 5), lo, 3], [lo, mid, 4], [mid, hi, 3], [hi, hi + 5, 2], [hi + 5, hi + 10, 1], [hi + 10, s === "m" ? 45 : 55, 0]);
+    const ob = (s === "m" ? [25, 28, 30] : [39, 40, 42])[a < 40 ? 0 : a < 60 ? 1 : 2];
+    const b = [[s === "m" ? 0 : 5, e, 0, "Below essential fat"]];
+    if (lo - 5 > e) b.push([e, lo - 5, 2, "Underfat"]);
+    b.push([Math.max(e, lo - 5), lo, 3, "Lean (slightly under healthy range)"], [lo, mid, 4, "Healthy"], [mid, hi, 3, "Healthy (upper range)"],
+           [hi, ob, 2, "Overweight (over-fat)"], [ob, ob + 5, 1, "Obese"], [ob + 5, s === "m" ? 45 : 55, 0, "Obese (severe)"]);
     return b;
   },
-  bmi: [[14,16,0],[16,17,1],[17,18.5,2],[18.5,20,3],[20,25,4],[25,30,2],[30,35,1],[35,45,0]],
-  whtr: [[0.30,0.36,1],[0.36,0.40,2],[0.40,0.46,4],[0.46,0.50,3],[0.50,0.55,2],[0.55,0.60,1],[0.60,0.75,0]],
-  waist: s => s === "m" ? [[65,85,4],[85,94,3],[94,102,2],[102,112,1],[112,135,0]]
-                        : [[55,72,4],[72,80,3],[80,88,2],[88,98,1],[98,125,0]],
-  whr: s => s === "m" ? [[0.70,0.80,4],[0.80,0.85,3],[0.85,0.90,2],[0.90,0.95,1],[0.95,1.10,0]]
-                      : [[0.60,0.75,4],[0.75,0.80,3],[0.80,0.85,2],[0.85,0.90,1],[0.90,1.05,0]],
-  bri: [[1,2.5,1],[2.5,3.41,2],[3.41,4.45,3],[4.45,5.46,4],[5.46,6.2,3],[6.2,6.91,2],[6.91,8.5,1],[8.5,12,0]],
-  absiz: [[-2.5,-0.868,4],[-0.868,-0.272,3],[-0.272,0.229,2],[0.229,0.798,1],[0.798,2.5,0]],
-  ffmi: s => s === "m" ? [[13,16,0],[16,17.5,1],[17.5,19,2],[19,21,3],[21,27,4]]
-                       : [[10,13,0],[13,14,1],[14,15.5,2],[15.5,17,3],[17,23,4]],
+  bmi: [[14,16,0,"Underweight"],[16,17,1,"Underweight"],[17,18.5,2,"Underweight"],[18.5,20,3,"Healthy weight"],[20,25,4,"Healthy weight"],
+        [25,30,2,"Overweight"],[30,35,1,"Obesity"],[35,45,0,"Obesity"]],
+  whtr: [[0.30,0.36,1,"Very slim"],[0.36,0.40,2,"Slim"],[0.40,0.46,4,"Healthy"],[0.46,0.50,3,"Healthy"],
+         [0.50,0.55,2,"Increased risk"],[0.55,0.60,1,"Increased risk"],[0.60,0.75,0,"High risk"]],
+  waist: s => s === "m" ? [[65,85,4,"Low risk"],[85,94,3,"Low risk"],[94,102,2,"Increased risk"],[102,112,1,"Substantially increased risk"],[112,135,0,"Substantially increased risk"]]
+                        : [[55,72,4,"Low risk"],[72,80,3,"Low risk"],[80,88,2,"Increased risk"],[88,98,1,"Substantially increased risk"],[98,125,0,"Substantially increased risk"]],
+  whr: s => s === "m" ? [[0.70,0.80,4,"Low risk"],[0.80,0.85,3,"Low risk"],[0.85,0.90,2,"Moderate risk"],[0.90,0.95,1,"High risk"],[0.95,1.10,0,"High risk"]]
+                      : [[0.60,0.75,4,"Low risk"],[0.75,0.80,3,"Low risk"],[0.80,0.85,2,"Moderate risk"],[0.85,0.90,1,"High risk"],[0.90,1.05,0,"High risk"]],
+  bri: [[1,2.5,1,"Very low (higher mortality)"],[2.5,3.41,2,"Low (higher mortality)"],[3.41,4.45,3,"Below lowest-risk range"],
+        [4.45,5.46,4,"Lowest-risk range"],[5.46,6.2,3,"Slightly elevated"],[6.2,6.91,2,"Elevated"],[6.91,8.5,1,"High (higher mortality)"],[8.5,12,0,"Very high (highest mortality)"]],
+  absiz: [[-2.5,-0.868,4,"Very low"],[-0.868,-0.272,3,"Low"],[-0.272,0.229,2,"Average"],[0.229,0.798,1,"High"],[0.798,2.5,0,"Very high"]],
+  ffmi: s => s === "m" ? [[13,16,0,"Very low muscle"],[16,17.5,1,"Low muscle"],[17.5,19,2,"Average"],[19,21,3,"Above average"],[21,27,4,"High muscle"]]
+                       : [[10,13,0,"Very low muscle"],[13,14,1,"Low muscle"],[14,15.5,2,"Average"],[15.5,17,3,"Above average"],[17,23,4,"High muscle"]],
 };
-function bandTierAt(bands, v) {
-  for (const b of bands) if (v < b[1]) return b[2];
-  return bands[bands.length - 1][2];
+function bandAt(bands, v) {
+  for (const b of bands) if (v < b[1]) return b;
+  return bands[bands.length - 1];
 }

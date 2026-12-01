@@ -73,9 +73,10 @@ function bulletStrip(k, t, s, a) {
     }
   }
   const mx = clamp(x(t.v), pad, W - pad);
-  S("line", { x1: mx, x2: mx, y1: 3, y2: 25, stroke: cssVar("--surface"), "stroke-width": 5 }, svg);
-  S("line", { x1: mx, x2: mx, y1: 3, y2: 25, stroke: cssVar("--text"), "stroke-width": 2 }, svg);
-  S("path", { d: `M${mx-5},0 L${mx+5},0 L${mx},6 Z`, fill: cssVar("--text") }, svg);
+  const mk = S("g", { "pointer-events": "none" }, svg); // marker lets hovers reach the band underneath
+  S("line", { x1: mx, x2: mx, y1: 3, y2: 25, stroke: cssVar("--surface"), "stroke-width": 5 }, mk);
+  S("line", { x1: mx, x2: mx, y1: 3, y2: 25, stroke: cssVar("--text"), "stroke-width": 2 }, mk);
+  S("path", { d: `M${mx-5},0 L${mx+5},0 L${mx},6 Z`, fill: cssVar("--text") }, mk);
   svgText(svg, pad, 45, low ? "← worse" : "worse", { "font-size": 10 });
   svgText(svg, W - pad, 45, "better →", { "font-size": 10, "text-anchor": "end" });
   return svg;
@@ -198,15 +199,16 @@ function bandStripSVG(bands, v, fv) {
   const x = u => pad + (W - 2 * pad) * (clamp(u, lo, hi) - lo) / (hi - lo);
   let out = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rating bands; marker shows your value">`;
   let lastLab = -99;
-  bands.forEach(([a, b, t], i) => {
+  bands.forEach(([a, b, t, name], i) => {
     const x0 = x(a), x1 = x(b), T = TIERS[t];
-    const rng = i === 0 ? `below ${fv(b)}` : i === bands.length - 1 ? `${fv(a)} and above` : `${fv(a)}–${fv(b)}`;
-    out += `<rect x="${x0 + (i ? 1 : 0)}" y="8" width="${Math.max(0.5, x1 - x0 - (i ? 1 : 0) - (i < bands.length - 1 ? 1 : 0))}" height="12" rx="2" style="fill:var(--${T.cls})" opacity="0.9" data-tip="<b>${T.icon} ${T.label}</b><br>${rng}"></rect>`;
+    const rng = i === 0 ? `below ${fv(b)}` : i === bands.length - 1 ? `${fv(a)} and above` : `${fv(a)}${/[+−-]/.test(fv(a) + fv(b)) ? " to " : "–"}${fv(b)}`;
+    out += `<rect x="${x0 + (i ? 1 : 0)}" y="8" width="${Math.max(0.5, x1 - x0 - (i ? 1 : 0) - (i < bands.length - 1 ? 1 : 0))}" height="12" rx="2" style="fill:var(--${T.cls})" opacity="0.9" data-tip="<b>${T.icon} ${name || T.label}</b><br>${rng}"></rect>`;
     if (i > 0 && x0 - lastLab >= 24) { out += `<text x="${x0}" y="33" text-anchor="middle" font-size="10" style="fill:var(--text-2)">${fv(a)}</text>`; lastLab = x0; }
   });
   const mx = x(v);
-  out += `<line x1="${mx}" x2="${mx}" y1="3" y2="25" style="stroke:var(--surface)" stroke-width="5"/>`
+  // marker ignores the mouse so the band underneath still shows its tooltip
+  out += `<g style="pointer-events:none"><line x1="${mx}" x2="${mx}" y1="3" y2="25" style="stroke:var(--surface)" stroke-width="5"/>`
        + `<line x1="${mx}" x2="${mx}" y1="3" y2="25" style="stroke:var(--text)" stroke-width="2"/>`
-       + `<path d="M${mx-5},0 L${mx+5},0 L${mx},6 Z" style="fill:var(--text)"/></svg>`;
+       + `<path d="M${mx-5},0 L${mx+5},0 L${mx},6 Z" style="fill:var(--text)"/></g></svg>`;
   return out;
 }

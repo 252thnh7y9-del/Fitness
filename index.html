@@ -85,6 +85,7 @@ h2 { font-size: 18px; margin: 0 0 4px; }
 .hero-num span { font-size: 20px; color: var(--text-2); font-weight: 500; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .tile { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tiles.wide { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .tile .k { font-size: 12.5px; color: var(--text-2); }
 .tile .v { font-size: 26px; font-weight: 650; margin: 2px 0 6px; }
 .tile .v small { font-size: 13px; color: var(--text-2); font-weight: 500; }
@@ -768,6 +769,58 @@ function hrZones(R) {
   return svg;
 }
 
+
+/* ---- colored band strips for body-composition tiles ----
+   Each band: [from, to, tierIndex] in ascending value order. Many body metrics are U-shaped
+   (too low is also a risk), so tiers can go back down on the right. */
+const BODY_BANDS = {
+  bf(s, a) { // Gallagher 2000 healthy range by age is the green zone; ACE essential-fat floor
+    const [lo, hi] = gallagherRange(s, a), e = s === "m" ? 3 : 11, mid = lo + 0.6 * (hi - lo);
+    const b = [[s === "m" ? 0 : 5, e, 0]];
+    if (lo - 5 > e) b.push([e, lo - 5, 2]);
+    b.push([Math.max(e, lo - 5), lo, 3], [lo, mid, 4], [mid, hi, 3], [hi, hi + 5, 2], [hi + 5, hi + 10, 1], [hi + 10, s === "m" ? 45 : 55, 0]);
+    return b;
+  },
+  bmi: [[14,16,0],[16,17,1],[17,18.5,2],[18.5,20,3],[20,25,4],[25,30,2],[30,35,1],[35,45,0]],
+  whtr: [[0.30,0.36,1],[0.36,0.40,2],[0.40,0.46,4],[0.46,0.50,3],[0.50,0.55,2],[0.55,0.60,1],[0.60,0.75,0]],
+  waist: s => s === "m" ? [[65,85,4],[85,94,3],[94,102,2],[102,112,1],[112,135,0]]
+                        : [[55,72,4],[72,80,3],[80,88,2],[88,98,1],[98,125,0]],
+  whr: s => s === "m" ? [[0.70,0.80,4],[0.80,0.85,3],[0.85,0.90,2],[0.90,0.95,1],[0.95,1.10,0]]
+                      : [[0.60,0.75,4],[0.75,0.80,3],[0.80,0.85,2],[0.85,0.90,1],[0.90,1.05,0]],
+  bri: [[1,2.5,1],[2.5,3.41,2],[3.41,4.45,3],[4.45,5.46,4],[5.46,6.2,3],[6.2,6.91,2],[6.91,8.5,1],[8.5,12,0]],
+  absiz: [[-2.5,-0.868,4],[-0.868,-0.272,3],[-0.272,0.229,2],[0.229,0.798,1],[0.798,2.5,0]],
+  ffmi: s => s === "m" ? [[13,16,0],[16,17.5,1],[17.5,19,2],[19,21,3],[21,27,4]]
+                       : [[10,13,0],[13,14,1],[14,15.5,2],[15.5,17,3],[17,23,4]],
+};
+function bandTierAt(bands, v) {
+  for (const b of bands) if (v < b[1]) return b[2];
+  return bands[bands.length - 1][2];
+}
+function bandStripSVG(bands, v, fv) {
+  const W = 200, H = 40, pad = 5, lo = bands[0][0], hi = bands[bands.length - 1][1];
+  const x = u => pad + (W - 2 * pad) * (clamp(u, lo, hi) - lo) / (hi - lo);
+  let out = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rating bands; marker shows your value">`;
+  let lastLab = -99;
+  bands.forEach(([a, b, t], i) => {
+    const x0 = x(a), x1 = x(b), T = TIERS[t];
+    const rng = i === 0 ? `below ${fv(b)}` : i === bands.length - 1 ? `${fv(a)} and above` : `${fv(a)}–${fv(b)}`;
+    out += `<rect x="${x0 + (i ? 1 : 0)}" y="8" width="${Math.max(0.5, x1 - x0 - (i ? 1 : 0) - (i < bands.length - 1 ? 1 : 0))}" height="12" rx="2" style="fill:var(--${T.cls})" opacity="0.9" data-tip="<b>${T.icon} ${T.label}</b><br>${rng}"></rect>`;
+    if (i > 0 && x0 - lastLab >= 24) { out += `<text x="${x0}" y="33" text-anchor="middle" font-size="10" style="fill:var(--text-2)">${fv(a)}</text>`; lastLab = x0; }
+  });
+  const mx = x(v);
+  out += `<line x1="${mx}" x2="${mx}" y1="3" y2="25" style="stroke:var(--surface)" stroke-width="5"/>`
+       + `<line x1="${mx}" x2="${mx}" y1="3" y2="25" style="stroke:var(--text)" stroke-width="2"/>`
+       + `<path d="M${mx-5},0 L${mx+5},0 L${mx},6 Z" style="fill:var(--text)"/></svg>`;
+  return out;
+}
+function bandTile(label, value, unit, bands, v, badgeLabel, note, fv) {
+  const t = bandTierAt(bands, v), T = TIERS[t];
+  return `<div class="tile"><div class="k">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>
+    ${bandStripSVG(bands, v, fv)}
+    <div style="margin-top:2px"><span class="badge ${T.cls}">${T.icon} ${badgeLabel || T.label}</span></div>
+    ${note ? `<div class="note">${note}</div>` : ""}</div>`;
+}
+
 /* ============================== render ============================== */
 let normKey = null;
 function metricTile(label, value, unit, score, badgeLabel, note) {
@@ -835,29 +888,33 @@ function render() {
 
   // ---- body composition ----
   if (M.bmi != null || M.whtr != null || M.bf != null) {
-    const tiles = [];
-    if (M.bf != null) tiles.push(metricTile("Body fat", fmt(M.bf, 1), "%", bfScore(d.sex, d.age, M.bf), aceCategory(d.sex, M.bf), `Based on ${M.bfBasis}.`));
-    if (M.bfNavy != null) tiles.push(metricTile("Body fat: US Navy method", fmt(M.bfNavy, 1), "%", bfScore(d.sex, d.age, M.bfNavy), aceCategory(d.sex, M.bfNavy), `Height, waist and neck${d.sex === "f" ? ", hips" : ""} (Hodgdon &amp; Beckett 1984).`));
-    if (M.bfRfm != null) tiles.push(metricTile("Body fat: Relative Fat Mass (RFM)", fmt(M.bfRfm, 1), "%", bfScore(d.sex, d.age, M.bfRfm), aceCategory(d.sex, M.bfRfm), `${d.sex === "m" ? 64 : 76} − 20 × height ÷ waist (Woolcott &amp; Bergman 2018; checked against DXA scans).`));
-    if (M.bmi != null) tiles.push(metricTile("Body Mass Index", fmt(M.bmi, 1), "kg/m²", bmiScore(M.bmi), bmiCat(M.bmi), `Healthy weight for your height: ${kg(M.healthyW[0])}–${kg(M.healthyW[1])}. BMI can't tell muscle from fat.`));
-    if (M.whtr != null) tiles.push(metricTile("Waist-to-height ratio", fmt(M.whtr, 2), "", whtrScore(M.whtr), M.whtr < 0.4 ? "Very slim" : M.whtr < 0.5 ? "Healthy" : M.whtr < 0.6 ? "Increased risk" : "High risk", "Keep it under 0.5 (Ashwell 2012)."));
-    if (d.waist != null) {
-      const [t1, t2] = d.sex === "m" ? [94, 102] : [80, 88];
-      const sc = d.waist <= t1 ? 85 : d.waist <= t2 ? 45 : 12;
-      tiles.push(metricTile("Waist circumference", imp ? fmt(d.waist / 2.54, 1) : fmt(d.waist, 1), imp ? "in" : "cm", sc, d.waist <= t1 ? "Low risk" : d.waist <= t2 ? "Increased risk" : "High risk",
-        `WHO cut-offs: ${imp ? fmt(t1/2.54,1)+" / "+fmt(t2/2.54,1)+" in" : t1+" / "+t2+" cm"}.`));
+    const tiles = [], B = BODY_BANDS, S_ = d.sex;
+    const cmU = v => imp ? +(v / 2.54).toFixed(1) + "" : fmt(v, 0);
+    if (M.bf != null) {
+      const bb = B.bf(S_, d.age), [glo, ghi] = gallagherRange(S_, d.age);
+      const bfNote = `Green = healthy range for your age (${glo}–${ghi}%, Gallagher 2000). `;
+      tiles.push(bandTile("Body fat (best estimate)", fmt(M.bf, 1), "%", bb, M.bf, null, bfNote + `ACE category: ${aceCategory(S_, M.bf)}. Based on ${M.bfBasis}.`, v => fmt(v, 0)));
+      if (M.bfNavy != null) tiles.push(bandTile("Body fat: US Navy method", fmt(M.bfNavy, 1), "%", bb, M.bfNavy, null, `ACE category: ${aceCategory(S_, M.bfNavy)}. Height, waist and neck${S_ === "f" ? ", hips" : ""} (Hodgdon &amp; Beckett 1984).`, v => fmt(v, 0)));
+      if (M.bfRfm != null) tiles.push(bandTile("Body fat: Relative Fat Mass (RFM)", fmt(M.bfRfm, 1), "%", bb, M.bfRfm, null, `ACE category: ${aceCategory(S_, M.bfRfm)}. ${S_ === "m" ? 64 : 76} − 20 × height ÷ waist (Woolcott &amp; Bergman 2018; checked against DXA scans).`, v => fmt(v, 0)));
     }
-    if (M.whr != null) { const cut = d.sex === "m" ? 0.90 : 0.85; tiles.push(metricTile("Waist-to-hip ratio", fmt(M.whr, 2), "", M.whr < cut - 0.05 ? 85 : M.whr < cut ? 62 : 22, M.whr < cut ? "Low risk" : "High risk", `WHO: at or above ${cut} means substantially increased risk.`)); }
-    if (M.bri != null) tiles.push(metricTile("Body Roundness Index", fmt(M.bri, 2), "", briScore(M.bri), M.bri < 3.41 ? "Very low" : M.bri < 4.45 ? "Low" : M.bri < 5.46 ? "Lowest-risk range" : M.bri < 6.91 ? "Elevated" : "High", "Lowest mortality was at 4.45–5.46 (Zhang et al. 2024, JAMA Netw Open)."));
+    if (M.bmi != null) tiles.push(bandTile("Body Mass Index", fmt(M.bmi, 1), "kg/m²", B.bmi, M.bmi, bmiCat(M.bmi), `WHO categories; lowest mortality at 20–25 (Global BMI Mortality Collaboration 2016). Healthy weight for your height: ${kg(M.healthyW[0])}–${kg(M.healthyW[1])}. BMI can't tell muscle from fat.`, v => +v.toFixed(1) + ""));
+    if (M.whtr != null) tiles.push(bandTile("Waist-to-height ratio", fmt(M.whtr, 2), "", B.whtr, M.whtr, M.whtr < 0.4 ? "Very slim" : M.whtr < 0.5 ? "Healthy" : M.whtr < 0.6 ? "Increased risk" : "High risk", "Ashwell 2012: 0.4–0.5 healthy, 0.5–0.6 increased risk, 0.6+ high risk.", v => fmt(v, 2)));
+    if (d.waist != null) {
+      const [t1, t2] = S_ === "m" ? [94, 102] : [80, 88];
+      tiles.push(bandTile("Waist circumference", imp ? fmt(d.waist / 2.54, 1) : fmt(d.waist, 1), imp ? "in" : "cm", B.waist(S_), d.waist, d.waist <= t1 ? "Low risk" : d.waist <= t2 ? "Increased risk" : "High risk",
+        `WHO: increased risk above ${cmU(t1)}, substantially increased above ${cmU(t2)} ${imp ? "in" : "cm"}.`, cmU));
+    }
+    if (M.whr != null) { const cut = S_ === "m" ? 0.90 : 0.85; tiles.push(bandTile("Waist-to-hip ratio", fmt(M.whr, 2), "", B.whr(S_), M.whr, M.whr < cut ? "Low risk" : "High risk", `WHO: at or above ${cut} means substantially increased risk.`, v => fmt(v, 2))); }
+    if (M.bri != null) tiles.push(bandTile("Body Roundness Index", fmt(M.bri, 2), "", B.bri, M.bri, M.bri < 3.41 ? "Very low" : M.bri < 4.45 ? "Low" : M.bri < 5.46 ? "Lowest-risk range" : M.bri < 6.91 ? "Elevated" : "High", "Bands follow mortality by BRI group; lowest at 4.45–5.46, higher at both ends (Zhang et al. 2024, JAMA Netw Open).", v => +v.toFixed(2) + ""));
     if (M.absiZ != null) { const g = absiGroup(M.absiZ);
-      tiles.push(metricTile("ABSI z-score", (M.absiZ >= 0 ? "+" : "−") + Math.abs(M.absiZ).toFixed(2), "", g.score, g.label,
-        `ABSI ${M.absi.toFixed(5)} vs. reference ${M.absiMean.toFixed(5)} ± ${M.absiSd.toFixed(5)} (${d.sex === "m" ? "men" : "women"}, age ${M.absiAge === 85 ? "85+" : M.absiAge}; Krakauer &amp; Krakauer 2012, NHANES 1999–2004). A reference risk group, not a diagnosis or a personal probability of death.`)); }
+      tiles.push(bandTile("ABSI z-score", (M.absiZ >= 0 ? "+" : "−") + Math.abs(M.absiZ).toFixed(2), "", B.absiz, M.absiZ, g.label,
+        `ABSI ${M.absi.toFixed(5)} vs. reference ${M.absiMean.toFixed(5)} ± ${M.absiSd.toFixed(5)} (${S_ === "m" ? "men" : "women"}, age ${M.absiAge === 85 ? "85+" : M.absiAge}; Krakauer &amp; Krakauer 2012, NHANES 1999–2004). A reference risk group, not a diagnosis or a personal probability of death.`, v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2))); }
     if (M.lbm != null) tiles.push(metricTile("Lean mass / fat mass", kg(M.lbm), "", null, null, `Fat mass: ${kg(M.fatMass)}`));
-    if (M.ffmiN != null) tiles.push(metricTile("Fat-free mass index", fmt(M.ffmiN, 1), "kg/m²", ffmiScore(d.sex, M.ffmiN), null, "Height-normalized muscularity. Typical: men 18–20, women 14–17."));
+    if (M.ffmiN != null) tiles.push(bandTile("Fat-free mass index", fmt(M.ffmiN, 1), "kg/m²", B.ffmi(S_), M.ffmiN, null, "Height-normalized muscularity. Typical: men 18–20, women 14–17. Above ~25 (men) is rare without drugs (Kouri 1995).", v => fmt(v, 0)));
     if (M.targetW != null) tiles.push(metricTile("Weight at healthy body fat", kg(M.targetW), "", null, `${fmt(M.targetBF, 0)}% body fat`, "If you kept your current lean mass."));
     const c = card(`<h2>Body composition</h2><p class="sub">Estimated from your measurements. Tape-measure methods are typically within ±3–4% body fat of lab (DXA) results.</p>`);
     if (M.bf != null) c.appendChild(bodyFatChart(R));
-    c.insertAdjacentHTML("beforeend", `<div class="tiles" style="margin-top:14px">${tiles.join("")}</div>`);
+    c.insertAdjacentHTML("beforeend", `<div class="tiles wide" style="margin-top:14px">${tiles.join("")}</div>`);
   }
 
   // ---- heart & energy ----
@@ -907,6 +964,8 @@ $("example").addEventListener("click", () => {
   render();
 });
 $("clear").addEventListener("click", () => { FIELDS.forEach(f => { const el = $(f); if (el.tagName === "INPUT") el.value = ""; }); render(); });
+document.addEventListener("mousemove", e => { const el = e.target.closest && e.target.closest("[data-tip]"); if (el) showTip(e, el.getAttribute("data-tip")); else if (e.target.closest && e.target.closest("#results .tiles")) hideTip(); });
+document.addEventListener("mouseout", e => { if (e.target.closest && e.target.closest("[data-tip]") && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest("[data-tip]"))) hideTip(); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
 let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(hideTip, 100); });
 try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && s.age) load(s); else load(EXAMPLE); } catch (e) { load(EXAMPLE); }

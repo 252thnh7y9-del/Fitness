@@ -65,7 +65,7 @@ function render() {
 
     // ---- age norm chart ----
     if (!normKey || !R.tests[normKey]) normKey = R.tests.vo2 ? "vo2" : tk[0];
-    const nc = card(`<h2>You vs. age norms</h2><p class="sub">How the typical result changes with age for your sex, and where you sit.</p>
+    const nc = card(`<h2>You vs. age norms</h2><p class="sub">How the typical result changes with age for your sex, and where you sit. Most source tables stop around age 65–70 (VO₂max data reaches the late 70s); past that, the oldest group’s values are carried forward.</p>
       <div class="chart-controls"><label style="flex-direction:row;align-items:center;gap:8px">Test <select id="normSel">${Object.keys(TESTS).map(k => `<option value="${k}" ${k === normKey ? "selected" : ""}>${TESTS[k].name}${R.tests[k] ? "" : " (no result)"}</option>`).join("")}</select></label></div>
       <div class="legend"><span><i class="line" style="background:var(--s1)"></i>Median (50th percentile)</span><span><i style="background:var(--band)"></i>20th–80th percentile</span><span><i style="background:var(--text);border-radius:50%"></i>You (colored by rating)</span></div>
       <div id="normChart"></div>`);

@@ -59,13 +59,18 @@ function bulletStrip(k, t, s, a) {
   const x = v => { const f = (v - vmin) / span; return pad + (W - 2 * pad) * (low ? 1 - f : f); };
   const cuts = [2, 20, 40, 60, 80, 99.5].map(p => valueAt(k, p, s, a));
   cuts[0] = low ? vmax : vmin; cuts[5] = low ? vmin : vmax;
+  let lastLab = null; // x of the last tick label drawn; skip labels that would overlap it
   for (let i = 0; i < 5; i++) {
     const x0 = x(cuts[i]), x1 = x(cuts[i + 1]), xa = Math.min(x0, x1), xb = Math.max(x0, x1);
     if (xb - xa < 0.5) continue;
     const r = S("rect", { x: xa + 1, y: 8, width: Math.max(0.5, xb - xa - 2), height: 12, rx: 2, fill: cssVar("--" + TIERS[i].cls), opacity: 0.9 }, svg);
     const range = `${fmt(Math.min(cuts[i], cuts[i+1]), TESTS[k].dec)}–${fmt(Math.max(cuts[i], cuts[i+1]), TESTS[k].dec)}`;
     hover(r, () => `<b>${TIERS[i].icon} ${TIERS[i].label}</b><br>${range} ${TESTS[k].unit}<br><span style="color:var(--text-2)">for your age &amp; sex</span>`);
-    if (i > 0) svgText(svg, x(cuts[i]), 34, fmt(cuts[i], TESTS[k].dec), { "text-anchor": "middle", "font-size": 10.5 });
+    const lx = x(cuts[i]);
+    if (i > 0 && lx > pad + 8 && lx < W - pad - 8 && (lastLab == null || Math.abs(lx - lastLab) >= 28)) {
+      svgText(svg, lx, 34, fmt(cuts[i], TESTS[k].dec), { "text-anchor": "middle", "font-size": 10.5 });
+      lastLab = lx;
+    }
   }
   const mx = clamp(x(t.v), pad, W - pad);
   S("line", { x1: mx, x2: mx, y1: 3, y2: 25, stroke: cssVar("--surface"), "stroke-width": 5 }, svg);
@@ -80,13 +85,15 @@ function bulletStrip(k, t, s, a) {
 function ageNormChart(k, R) {
   const s = R.d.sex, a = R.d.age, t = R.tests[k];
   const W = 680, H = 300, L = 48, Rt = 16, T = 16, B = 34;
-  const ages = []; for (let x = 18; x <= 80; x++) ages.push(x);
+  // Axis normally spans 18-80; widen it so the user's own age is always on the chart.
+  const aMin = Math.min(18, Math.floor(a)), aMax = Math.min(100, Math.max(80, Math.ceil(a / 5) * 5));
+  const ages = []; for (let x = aMin; x <= aMax; x++) ages.push(x);
   const rows = ages.map(x => ({ age: x, p20: valueAt(k, 20, s, x), p50: valueAt(k, 50, s, x), p80: valueAt(k, 80, s, x) }));
   let ymin = Infinity, ymax = -Infinity;
   rows.forEach(r => { ymin = Math.min(ymin, r.p20, r.p80); ymax = Math.max(ymax, r.p20, r.p80); });
   if (t) { ymin = Math.min(ymin, t.v); ymax = Math.max(ymax, t.v); }
   const padY = (ymax - ymin) * 0.1 || 1; ymin = Math.max(0, ymin - padY); ymax += padY;
-  const xs = v => L + (W - L - Rt) * (v - 18) / 62, ys = v => T + (H - T - B) * (1 - (v - ymin) / (ymax - ymin));
+  const xs = v => L + (W - L - Rt) * (v - aMin) / (aMax - aMin), ys = v => T + (H - T - B) * (1 - (v - ymin) / (ymax - ymin));
   const svg = S("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${TESTS[k].name} norms by age` });
   // grid
   const step = niceStep((ymax - ymin) / 5);
@@ -95,7 +102,7 @@ function ageNormChart(k, R) {
     svgText(svg, L - 6, ys(g) + 4, fmt(g, step < 1 ? 1 : 0), { "text-anchor": "end", "font-size": 11, style: "font-variant-numeric:tabular-nums" });
   }
   S("line", { x1: L, x2: W - Rt, y1: H - B, y2: H - B, stroke: cssVar("--axis") }, svg);
-  for (let g = 20; g <= 80; g += 10) svgText(svg, xs(g), H - B + 16, g, { "text-anchor": "middle", "font-size": 11 });
+  for (let g = Math.ceil(aMin / 10) * 10; g <= aMax; g += 10) svgText(svg, xs(g), H - B + 16, g, { "text-anchor": "middle", "font-size": 11 });
   svgText(svg, (L + W - Rt) / 2, H - 3, "Age", { "text-anchor": "middle", "font-size": 11 });
   svgText(svg, 4, 10, TESTS[k].unit, { "font-size": 11 });
   // band 20th-80th
@@ -104,22 +111,23 @@ function ageNormChart(k, R) {
   S("path", { d: "M" + rows.map(r => `${xs(r.age)},${ys(r.p50)}`).join(" L"), fill: "none", stroke: cssVar("--s1"), "stroke-width": 2, "stroke-linejoin": "round" }, svg);
   // direct label for median
   const lastR = rows[rows.length - 1];
-  svgText(svg, xs(80) - 4, ys(lastR.p50) - 6, "50th", { "text-anchor": "end", "font-size": 11, fill: cssVar("--text-2") });
+  const youNearEnd = t && xs(clamp(a, aMin, aMax)) > W - Rt - 90 && Math.abs(ys(t.v) - ys(lastR.p50)) < 18;
+  if (!youNearEnd) svgText(svg, xs(aMax) - 4, ys(lastR.p50) - 6, "50th", { "text-anchor": "end", "font-size": 11, fill: cssVar("--text-2") });
   // crosshair
   const cross = S("line", { y1: T, y2: H - B, stroke: cssVar("--axis"), "stroke-width": 1, opacity: 0 }, svg);
   const cdot = S("circle", { r: 4, fill: cssVar("--s1"), stroke: cssVar("--surface"), "stroke-width": 2, opacity: 0 }, svg);
   // you
-  if (t && a >= 18) {
-    const ax = xs(clamp(a, 18, 80)), ay = ys(t.v);
+  if (t) {
+    const ax = xs(clamp(a, aMin, aMax)), ay = ys(t.v), flip = ax > W - Rt - 90;
     S("circle", { cx: ax, cy: ay, r: 7, fill: tierColor(t.p), stroke: cssVar("--surface"), "stroke-width": 2 }, svg);
     S("circle", { cx: ax, cy: ay, r: 9, fill: "none", stroke: cssVar("--text"), "stroke-width": 1.5 }, svg);
-    svgText(svg, ax + 13, ay + 4, `You: ${fmt(t.v, TESTS[k].dec)}`, { fill: cssVar("--text"), "font-size": 12, "font-weight": 600 });
+    svgText(svg, flip ? ax - 13 : ax + 13, ay + 4, `You: ${fmt(t.v, TESTS[k].dec)}`, { fill: cssVar("--text"), "font-size": 12, "font-weight": 600, "text-anchor": flip ? "end" : "start" });
   }
   const hit = S("rect", { x: L, y: T, width: W - L - Rt, height: H - T - B, fill: "transparent" }, svg);
   hit.addEventListener("mousemove", e => {
     const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
     const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-    const age = clamp(Math.round(18 + (p.x - L) / (W - L - Rt) * 62), 18, 80), r = rows[age - 18];
+    const age = clamp(Math.round(aMin + (p.x - L) / (W - L - Rt) * (aMax - aMin)), aMin, aMax), r = rows[age - aMin];
     cross.setAttribute("x1", xs(age)); cross.setAttribute("x2", xs(age)); cross.setAttribute("opacity", 1);
     cdot.setAttribute("cx", xs(age)); cdot.setAttribute("cy", ys(r.p50)); cdot.setAttribute("opacity", 1);
     const lo = Math.min(r.p20, r.p80), hi = Math.max(r.p20, r.p80), d = TESTS[k].dec;

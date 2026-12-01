@@ -1,0 +1,141 @@
+"use strict";
+/* Builds the results page (cards, tiles, tables) from compute() output. */
+
+function bandTile(label, value, unit, bands, v, badgeLabel, note, fv) {
+  const t = bandTierAt(bands, v), T = TIERS[t];
+  return `<div class="tile"><div class="k">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>
+    ${bandStripSVG(bands, v, fv)}
+    <div style="margin-top:2px"><span class="badge ${T.cls}">${T.icon} ${badgeLabel || T.label}</span></div>
+    ${note ? `<div class="note">${note}</div>` : ""}</div>`;
+}
+
+/* ============================== render ============================== */
+let normKey = null;
+function metricTile(label, value, unit, score, badgeLabel, note) {
+  return `<div class="tile"><div class="k">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>
+    ${score != null ? meter(score) + `<div style="margin-top:6px">${badge(score, badgeLabel)}</div>` : badgeLabel ? `<div><span class="badge tn">${badgeLabel}</span></div>` : ""}
+    ${note ? `<div class="note">${note}</div>` : ""}</div>`;
+}
+function render() {
+  const d = readInputs(); save();
+  const out = $("results");
+  if (d.age == null) {
+    out.innerHTML = `<div class="card"><h2>Start with your age</h2><p class="sub">Enter at least your age and sex, then any measurements or test results you have. Or press <b>Load example</b>.</p>${tierKey()}</div>`;
+    return;
+  }
+  const R = compute(d), M = R.metrics, imp = d.imp;
+  const kg = v => imp ? fmt(v / 0.45359237, 0) + " lb" : fmt(v, 1) + " kg";
+  out.innerHTML = "";
+  const card = html => { const c = document.createElement("div"); c.className = "card"; c.innerHTML = html; out.appendChild(c); return c; };
+
+  // ---- overview ----
+  const catTiles = Object.entries(CATS).map(([k, c]) => R.cats[k] != null
+    ? metricTile(c.name, Math.round(R.cats[k]), "/ 100", R.cats[k])
+    : `<div class="tile"><div class="k">${c.name}</div><div class="v" style="color:var(--text-2)">–</div><div class="note">No data entered</div></div>`).join("");
+  card(`<div class="hero">
+      <div><div class="k" style="color:var(--text-2);font-size:13px">Overall health &amp; fitness score</div>
+        ${R.overall != null ? `<div class="hero-num">${Math.round(R.overall)}<span> / 100</span></div><div style="margin:8px 0">${badge(R.overall)}</div>${meter(R.overall)}` : `<div class="empty">Add measurements or test results.</div>`}
+        ${M.fitAge != null ? `<div style="margin-top:12px;font-size:13px">Fitness age: <b style="font-size:18px">${M.fitAge}</b> <span style="color:var(--text-2)">(actual ${d.age})</span></div>` : ""}
+      </div>
+      <div class="tiles">${catTiles}</div>
+    </div>
+    <p class="sub" style="margin:12px 0 0">Scores are roughly the percentile you'd rank at among people of your age and sex. Each category averages its tests; the overall score averages the categories you filled in. ${tierKey()}</p>`);
+
+  // ---- percentile chart ----
+  const tk = Object.keys(R.tests);
+  if (tk.length) {
+    const c = card(`<h2>Fitness percentiles</h2><p class="sub">Where each result ranks among people your age and sex. Hover a bar for details.</p>`);
+    c.appendChild(percentileChart(R));
+    const det = document.createElement("details");
+    det.innerHTML = `<summary>Show as table</summary><table><thead><tr><th>Test</th><th>Result</th><th>Typical for you (50th)</th><th>Percentile</th><th>Rating</th></tr></thead><tbody>${
+      tk.map(k => { const t = R.tests[k]; return `<tr><td>${TESTS[k].name}</td><td class="num">${k === "pushups" ? t.raw + " reps" : valStr(k, t.v)}</td><td class="num">${valStr(k, valueAt(k, 50, d.sex, d.age))}</td><td class="num">${ord(t.p)}</td><td>${badge(t.p)}</td></tr>`; }).join("")}</tbody></table>`;
+    c.appendChild(det);
+
+    // ---- test cards ----
+    const tc = card(`<h2>Test details</h2><p class="sub">The colored strip shows the rating bands for your age and sex; the black marker is you. Hover a band to see its range.</p><div class="tests"></div>`);
+    const grid = tc.querySelector(".tests");
+    for (const k of tk) {
+      const t = R.tests[k], el = document.createElement("div"); el.className = "test";
+      const shown = k === "pushups" ? `${t.raw} <small>reps</small>` : `${fmt(t.v, TESTS[k].dec)} <small>${TESTS[k].unit}</small>`;
+      el.innerHTML = `<div class="test-head"><b>${TESTS[k].name}</b>${badge(t.p)}</div><div class="val">${shown} <small>· ${ord(t.p)} percentile</small></div>`;
+      el.appendChild(bulletStrip(k, t, d.sex, d.age));
+      el.insertAdjacentHTML("beforeend", `${t.note ? `<p>${t.note}</p>` : ""}<p>Norms: ${TESTS[k].src}</p>`);
+      grid.appendChild(el);
+    }
+
+    // ---- age norm chart ----
+    if (!normKey || !R.tests[normKey]) normKey = R.tests.vo2 ? "vo2" : tk[0];
+    const nc = card(`<h2>You vs. age norms</h2><p class="sub">How the typical result changes with age for your sex, and where you sit.</p>
+      <div class="chart-controls"><label style="flex-direction:row;align-items:center;gap:8px">Test <select id="normSel">${Object.keys(TESTS).map(k => `<option value="${k}" ${k === normKey ? "selected" : ""}>${TESTS[k].name}${R.tests[k] ? "" : " (no result)"}</option>`).join("")}</select></label></div>
+      <div class="legend"><span><i class="line" style="background:var(--s1)"></i>Median (50th percentile)</span><span><i style="background:var(--band)"></i>20th–80th percentile</span><span><i style="background:var(--text);border-radius:50%"></i>You (colored by rating)</span></div>
+      <div id="normChart"></div>`);
+    const drawNorm = () => { const h = nc.querySelector("#normChart"); h.innerHTML = ""; h.appendChild(ageNormChart(normKey, R)); };
+    nc.querySelector("#normSel").addEventListener("change", e => { normKey = e.target.value; drawNorm(); });
+    drawNorm();
+  }
+
+  // ---- body composition ----
+  if (M.bmi != null || M.whtr != null || M.bf != null) {
+    const tiles = [], B = BODY_BANDS, S_ = d.sex;
+    const cmU = v => imp ? +(v / 2.54).toFixed(1) + "" : fmt(v, 0);
+    if (M.bf != null) {
+      const bb = B.bf(S_, d.age), [glo, ghi] = gallagherRange(S_, d.age);
+      const bfNote = `Green = healthy range for your age (${glo}–${ghi}%, Gallagher 2000). `;
+      tiles.push(bandTile("Body fat (best estimate)", fmt(M.bf, 1), "%", bb, M.bf, null, bfNote + `ACE category: ${aceCategory(S_, M.bf)}. Based on ${M.bfBasis}.`, v => fmt(v, 0)));
+      if (M.bfNavy != null) tiles.push(bandTile("Body fat: US Navy method", fmt(M.bfNavy, 1), "%", bb, M.bfNavy, null, `ACE category: ${aceCategory(S_, M.bfNavy)}. Height, waist and neck${S_ === "f" ? ", hips" : ""} (Hodgdon &amp; Beckett 1984).`, v => fmt(v, 0)));
+      if (M.bfRfm != null) tiles.push(bandTile("Body fat: Relative Fat Mass (RFM)", fmt(M.bfRfm, 1), "%", bb, M.bfRfm, null, `ACE category: ${aceCategory(S_, M.bfRfm)}. ${S_ === "m" ? 64 : 76} − 20 × height ÷ waist (Woolcott &amp; Bergman 2018; checked against DXA scans).`, v => fmt(v, 0)));
+    }
+    if (M.bmi != null) tiles.push(bandTile("Body Mass Index", fmt(M.bmi, 1), "kg/m²", B.bmi, M.bmi, bmiCat(M.bmi), `WHO categories; lowest mortality at 20–25 (Global BMI Mortality Collaboration 2016). Healthy weight for your height: ${kg(M.healthyW[0])}–${kg(M.healthyW[1])}. BMI can't tell muscle from fat.`, v => +v.toFixed(1) + ""));
+    if (M.whtr != null) tiles.push(bandTile("Waist-to-height ratio", fmt(M.whtr, 2), "", B.whtr, M.whtr, M.whtr < 0.4 ? "Very slim" : M.whtr < 0.5 ? "Healthy" : M.whtr < 0.6 ? "Increased risk" : "High risk", "Ashwell 2012: 0.4–0.5 healthy, 0.5–0.6 increased risk, 0.6+ high risk.", v => fmt(v, 2)));
+    if (d.waist != null) {
+      const [t1, t2] = S_ === "m" ? [94, 102] : [80, 88];
+      tiles.push(bandTile("Waist circumference", imp ? fmt(d.waist / 2.54, 1) : fmt(d.waist, 1), imp ? "in" : "cm", B.waist(S_), d.waist, d.waist <= t1 ? "Low risk" : d.waist <= t2 ? "Increased risk" : "High risk",
+        `WHO: increased risk above ${cmU(t1)}, substantially increased above ${cmU(t2)} ${imp ? "in" : "cm"}.`, cmU));
+    }
+    if (M.whr != null) { const cut = S_ === "m" ? 0.90 : 0.85; tiles.push(bandTile("Waist-to-hip ratio", fmt(M.whr, 2), "", B.whr(S_), M.whr, M.whr < cut ? "Low risk" : "High risk", `WHO: at or above ${cut} means substantially increased risk.`, v => fmt(v, 2))); }
+    if (M.bri != null) tiles.push(bandTile("Body Roundness Index", fmt(M.bri, 2), "", B.bri, M.bri, M.bri < 3.41 ? "Very low" : M.bri < 4.45 ? "Low" : M.bri < 5.46 ? "Lowest-risk range" : M.bri < 6.91 ? "Elevated" : "High", "Bands follow mortality by BRI group; lowest at 4.45–5.46, higher at both ends (Zhang et al. 2024, JAMA Netw Open).", v => +v.toFixed(2) + ""));
+    if (M.absiZ != null) { const g = absiGroup(M.absiZ);
+      tiles.push(bandTile("ABSI z-score", (M.absiZ >= 0 ? "+" : "−") + Math.abs(M.absiZ).toFixed(2), "", B.absiz, M.absiZ, g.label,
+        `ABSI ${M.absi.toFixed(5)} vs. reference ${M.absiMean.toFixed(5)} ± ${M.absiSd.toFixed(5)} (${S_ === "m" ? "men" : "women"}, age ${M.absiAge === 85 ? "85+" : M.absiAge}; Krakauer &amp; Krakauer 2012, NHANES 1999–2004). A reference risk group, not a diagnosis or a personal probability of death.`, v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2))); }
+    if (M.lbm != null) tiles.push(metricTile("Lean mass / fat mass", kg(M.lbm), "", null, null, `Fat mass: ${kg(M.fatMass)}`));
+    if (M.ffmiN != null) tiles.push(bandTile("Fat-free mass index", fmt(M.ffmiN, 1), "kg/m²", B.ffmi(S_), M.ffmiN, null, "Height-normalized muscularity. Typical: men 18–20, women 14–17. Above ~25 (men) is rare without drugs (Kouri 1995).", v => fmt(v, 0)));
+    if (M.targetW != null) tiles.push(metricTile("Weight at healthy body fat", kg(M.targetW), "", null, `${fmt(M.targetBF, 0)}% body fat`, "If you kept your current lean mass."));
+    const c = card(`<h2>Body composition</h2><p class="sub">Estimated from your measurements. Tape-measure methods are typically within ±3–4% body fat of lab (DXA) results.</p>`);
+    if (M.bf != null) c.appendChild(bodyFatChart(R));
+    c.insertAdjacentHTML("beforeend", `<div class="tiles wide" style="margin-top:14px">${tiles.join("")}</div>`);
+  }
+
+  // ---- heart & energy ----
+  {
+    const tiles = [];
+    tiles.push(metricTile("Estimated max heart rate", Math.round(M.hrMax), "bpm", null, null, "Tanaka et al. 2001; individual values vary ±10 bpm."));
+    if (d.rhr) { const p = getPct("rhr", d.rhr, d.sex, d.age); tiles.push(metricTile("Resting heart rate", d.rhr, "bpm", p, d.rhr < 50 ? "Athletic" : d.rhr < 60 ? "Excellent" : d.rhr < 70 ? "Good" : d.rhr < 80 ? "Average" : d.rhr <= 100 ? "Elevated" : "High (>100)")); }
+    if (M.vo2 != null) tiles.push(metricTile("VO₂max (estimated)", fmt(M.vo2, 1), "ml/kg/min", R.tests.vo2.p, null, `From ${M.vo2Src}.`));
+    if (M.mets != null) tiles.push(metricTile("Peak aerobic capacity", fmt(M.mets, 1), "METs", null, null, "Each 1-MET gain is linked to ~13–15% lower mortality (Kodama et al. 2009, JAMA)."));
+    if (M.fitAge != null) tiles.push(metricTile("Fitness age", M.fitAge, "years", null, typeof M.fitAge === "number" ? (M.fitAge < d.age ? `${d.age - M.fitAge} years younger` : M.fitAge > d.age ? `${M.fitAge - d.age} years older` : "Same as your age") : null, "The age at which your VO₂max would be the median (Nes et al. 2013 concept)."));
+    if (M.bmr != null) tiles.push(metricTile("Basal metabolic rate", Math.round(M.bmr), "kcal/day", null, null, M.bmrKatch != null ? `Avg of Mifflin-St Jeor (${Math.round(M.bmrMifflin)}) and Katch-McArdle (${Math.round(M.bmrKatch)}).` : "Mifflin-St Jeor equation."));
+    if (M.tdee != null) tiles.push(metricTile("Daily calorie needs", Math.round(M.tdee), "kcal/day", null, null, `To lose ~0.5 kg (1 lb)/week: about ${Math.round(M.tdee - 500)} kcal/day.`));
+    const c = card(`<h2>Heart &amp; energy</h2><p class="sub">Heart-rate training zones and metabolic estimates.</p>`);
+    c.appendChild(hrZones(R));
+    c.insertAdjacentHTML("beforeend", `<div class="tiles" style="margin-top:14px">${tiles.join("")}</div>`);
+  }
+
+  // ---- flags ----
+  if (R.flags.length) {
+    const ic = { warn: "<b style='color:var(--t0)'>▼</b>", good: "<b style='color:var(--t3)'>★</b>", info: "<b style='color:var(--accent)'>●</b>" };
+    card(`<h2>What the research says about your results</h2><ul class="flags" style="list-style:none;padding:0">${R.flags.map(([k, t]) => `<li>${ic[k]} ${t}</li>`).join("")}</ul>`);
+  }
+
+  // ---- method ----
+  card(`<h2>Methods &amp; sources</h2>
+  <ul class="sources">
+    <li><b>Body fat:</b> US Navy circumference method (Hodgdon &amp; Beckett 1984); Relative Fat Mass, RFM (Woolcott &amp; Bergman 2018, Sci Rep); BMI-based (Deurenberg et al. 1991). Healthy ranges by age: Gallagher et al. 2000 (Am J Clin Nutr). Categories: American Council on Exercise.</li>
+    <li><b>Waist:</b> waist-to-height ratio (Ashwell et al. 2012, Obes Rev); WHO waist circumference &amp; waist-to-hip cut-offs (2008); Body Roundness Index (Thomas et al. 2013; Zhang et al. 2024); A Body Shape Index z-score from Table S1 of Krakauer &amp; Krakauer 2012 (PLoS ONE), NHANES 1999–2004 smoothed values by single year of age and sex (85+ uses the combined group). Groups: very low &lt; −0.868, low −0.868 to &lt; −0.272, average −0.272 to &lt; +0.229, high +0.229 to +0.798, very high &gt; +0.798.</li>
+    <li><b>Cardio:</b> max HR (Tanaka et al. 2001); VO₂max from HR ratio (Uth et al. 2004) or 1.5-mile run (ACSM: 3.5 + 483 / minutes); VO₂max norms from the FRIEND registry (Kaminsky et al. 2015, Mayo Clin Proc); mortality (Mandsager et al. 2018; Kodama et al. 2009).</li>
+    <li><b>Strength:</b> push-ups (CSEP-PATH norms; Yang et al. 2019); 1-min sit-ups (YMCA/ACSM); grip (Dodds et al. 2014; Leong et al. 2015); pull-ups are approximate, since no large population norm dataset exists.</li>
+    <li><b>Mobility:</b> sitting-rising test (Brito et al. 2012); one-leg stand (Springer et al. 2007; Araújo et al. 2022, BJSM).</li>
+    <li><b>Metabolism:</b> Mifflin-St Jeor (1990), Katch-McArdle; FFMI (Kouri et al. 1995).</li>
+  </ul>
+  <p class="sub" style="margin-top:10px">Percentiles are interpolated from published category tables or modeled as normal distributions around published medians, so treat them as estimates (±5–10 percentile points). This is an educational tool, not medical advice. Talk to a clinician before starting hard exercise if you have heart, joint or other health concerns.</p>`);
+}
+function tierKey() { return `<span class="tierkey">${TIERS.map((t, i) => `<span class="badge ${t.cls}">${t.icon} ${t.label} ${t.min}${i < 4 ? "–" + TIERS[i + 1].min : "+"}</span>`).join("")}</span>`; }

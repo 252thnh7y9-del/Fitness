@@ -17,30 +17,44 @@
   <fieldset>
     <legend>Profile</legend>
     <div class="row">
-      <label>Sex
+      <div class="field">
+        <div class="lab"><label for="sex">Sex</label></div>
         <select id="sex"><option value="m">Male</option><option value="f">Female</option></select>
-      </label>
-      <label>Age (years)
+      </div>
+      <div class="field">
+        <div class="lab"><label for="age">Age (years)</label><button type="button" class="info" data-info="Norms are matched to your age and sex. Supported ages are 15–100." aria-label="About this field" aria-expanded="false">i</button></div>
         <input id="age" type="number" min="15" max="100" step="1">
-      </label>
+      </div>
     </div>
     <div class="row">
-      <label>Units
+      <div class="field">
+        <div class="lab"><label for="units">Units</label></div>
         <select id="units"><option value="imperial">US (lb, in)</option><option value="metric">Metric (kg, cm)</option></select>
-      </label>
-      <label><span id="wLabel">Weight (lb)</span>
+      </div>
+      <div class="field">
+        <div class="lab"><label for="weight"><span id="wLabel">Weight (lb)</span></label><button type="button" class="info" data-info="Morning weight, before eating, in light clothing." aria-label="About this field" aria-expanded="false">i</button></div>
         <input id="weight" type="number" min="20" step="0.1">
-      </label>
+      </div>
     </div>
     <div class="row" id="hImp">
-      <label>Height (ft)<input id="hFt" type="number" min="3" max="8" step="1"></label>
-      <label>Height (in)<input id="hIn" type="number" min="0" max="11.9" step="0.5"></label>
+      <div class="field">
+        <div class="lab"><label for="hFt">Height (ft)</label></div>
+        <input id="hFt" type="number" min="3" max="8" step="1">
+      </div>
+      <div class="field">
+        <div class="lab"><label for="hIn">Height (in)</label><button type="button" class="info" data-info="Standing straight, barefoot, back against a wall." aria-label="About this field" aria-expanded="false">i</button></div>
+        <input id="hIn" type="number" min="0" max="11.9" step="0.5">
+      </div>
     </div>
     <div class="row one hidden" id="hMet">
-      <label>Height (cm)<input id="hCm" type="number" min="100" max="250" step="0.5"></label>
+      <div class="field">
+        <div class="lab"><label for="hCm">Height (cm)</label><button type="button" class="info" data-info="Standing straight, barefoot, back against a wall." aria-label="About this field" aria-expanded="false">i</button></div>
+        <input id="hCm" type="number" min="100" max="250" step="0.5">
+      </div>
     </div>
     <div class="row one">
-      <label>Activity level <small>for daily calorie needs</small>
+      <div class="field">
+        <div class="lab"><label for="activity">Activity level</label><button type="button" class="info" data-info="Used only to estimate daily calorie needs (basal metabolic rate × an activity factor). Pick what matches a typical week." aria-label="About this field" aria-expanded="false">i</button></div>
         <select id="activity">
           <option value="1.2">Sedentary (desk job, little exercise)</option>
           <option value="1.375">Light (exercise 1–3 days/week)</option>
@@ -48,52 +62,83 @@
           <option value="1.725">Very active (6–7 days/week)</option>
           <option value="1.9">Athlete / physical job + training</option>
         </select>
-      </label>
+      </div>
     </div>
   </fieldset>
 
   <fieldset>
     <legend>Measurements</legend>
     <div class="row">
-      <label><span class="cu">Waist (in)</span><small>at the navel, relaxed</small><input id="waist" type="number" min="10" step="0.1"></label>
-      <label><span class="cu">Neck (in)</span><small>below the larynx</small><input id="neck" type="number" min="5" step="0.1"></label>
+      <div class="field">
+        <div class="lab"><label for="waist"><span class="cu">Waist (in)</span></label><button type="button" class="info" data-info="Measure around your waist at the navel, standing relaxed, after a normal breath out. Keep the tape level and snug without pressing into the skin." aria-label="About this field" aria-expanded="false">i</button></div>
+        <input id="waist" type="number" min="10" step="0.1">
+      </div>
+      <div class="field">
+        <div class="lab"><label for="neck"><span class="cu">Neck (in)</span></label><button type="button" class="info" data-info="Measure just below the larynx (Adam&#x27;s apple), with the tape sloping slightly down toward the front. Used for the US Navy body-fat method." aria-label="About this field" aria-expanded="false">i</button></div>
+        <input id="neck" type="number" min="5" step="0.1">
+      </div>
     </div>
     <div class="row">
-      <label><span class="cu">Hips (in)</span><small>widest point; needed for women's Navy body fat</small><input id="hip" type="number" min="10" step="0.1"></label>
-      <label>Resting heart rate<small>bpm, on waking, seated</small><input id="rhr" type="number" min="30" max="130" step="1"></label>
+      <div class="field">
+        <div class="lab"><label for="hip"><span class="cu">Hips (in)</span></label><button type="button" class="info" data-info="Measure around the widest part of your buttocks, feet together. Needed for the women&#x27;s US Navy body-fat method and for waist-to-hip ratio." aria-label="About this field" aria-expanded="false">i</button></div>
+        <input id="hip" type="number" min="10" step="0.1">
+      </div>
+      <div class="field">
+        <div class="lab"><label for="rhr">Resting heart rate</label><button type="button" class="info" data-info="Beats per minute, measured right after waking while sitting quietly, before caffeine. Averaging 2–3 mornings gives a better number." aria-label="About this field" aria-expanded="false">i</button></div>
+        <input id="rhr" type="number" min="30" max="130" step="1">
+      </div>
     </div>
   </fieldset>
 
   <fieldset>
     <legend>Fitness tests</legend>
     <div class="row">
-      <label>Push-ups<small>max in a row, good form</small><input id="pushups" type="number" min="0" step="1"></label>
-      <label>Push-up style<small>&nbsp;</small>
-        <select id="pushType"><option value="toes">Standard (toes)</option><option value="knees">Modified (knees)</option></select>
-      </label>
+      <div class="field">
+        <div class="lab"><label for="pushups">Push-ups</label><button type="button" class="info" data-info="As many as you can in a row with good form and no rest: body straight, chest to about a fist&#x27;s height from the floor, arms fully straight at the top." aria-label="About this field" aria-expanded="false">i</button></div>
+        <input id="pushups" type="number" min="0" step="1">
+      </div>
+      <div class="field">
+        <div class="lab"><label for="pushType">Push-up style</label><button type="button" class="info" data-info="The norms use standard push-ups for men and knee push-ups for women. If you did the other style, the count is converted (about 1.6 knee push-ups = 1 standard)." aria-label="About this field" aria-expanded="false">i</button></div>
+        <select id="pushType"><option value="toes">Standard</option><option value="knees">On knees</option></select>
+      </div>
     </div>
     <div class="row">
-      <label>Pull-ups<small>max, dead hang, overhand</small><input id="pullups" type="number" min="0" step="1"></label>
-      <label>Sit-ups in 1 minute<small>knees bent, feet held</small><input id="situps" type="number" min="0" step="1"></label>
+      <div class="field">
+        <div class="lab"><label for="pullups">Pull-ups</label><button type="button" class="info" data-info="Maximum in a row from a dead hang with an overhand grip. Chin over the bar each rep, no kipping or swinging." aria-label="About this field" aria-expanded="false">i</button></div>
+        <input id="pullups" type="number" min="0" step="1">
+      </div>
+      <div class="field">
+        <div class="lab"><label for="situps">Sit-ups in 1 minute</label><button type="button" class="info" data-info="As many as you can in 60 seconds: knees bent about 90°, feet held down, hands across your chest, curling up until your elbows touch your thighs." aria-label="About this field" aria-expanded="false">i</button></div>
+        <input id="situps" type="number" min="0" step="1">
+      </div>
     </div>
     <div class="row">
-      <label>Grip strength (kg)<small>dynamometer, best of either hand</small><input id="grip" type="number" min="0" step="0.5"></label>
-      <label>Sitting-rising test<small>score 0–10 (see note)</small><input id="srt" type="number" min="0" max="10" step="0.5"></label>
+      <div class="field">
+        <div class="lab"><label for="grip">Grip strength (kg)</label><button type="button" class="info" data-info="Squeeze a hand dynamometer as hard as you can for about 3 seconds, standing, arm at your side. Enter the best reading from either hand, in kilograms." aria-label="About this field" aria-expanded="false">i</button></div>
+        <input id="grip" type="number" min="0" step="0.5">
+      </div>
+      <div class="field">
+        <div class="lab"><label for="srt">Sitting-rising test</label><button type="button" class="info" data-info="Score 0–10. Barefoot, from standing, sit down on the floor cross-legged, then stand back up, using no support if you can. Start at 10 (5 for sitting + 5 for rising). Subtract 1 each time you use a hand, knee, forearm or the side of a leg for support, and 0.5 for a visible loss of balance. (Araújo &amp; Brito, 2012)" aria-label="About this field" aria-expanded="false">i</button></div>
+        <input id="srt" type="number" min="0" max="10" step="0.5">
+      </div>
     </div>
     <div class="row">
-      <label>One-leg stand (s)<small>eyes open, max 45 s</small><input id="balance" type="number" min="0" max="45" step="1"></label>
-      <label>1.5-mile run time<small>mm:ss, best effort</small><input id="run" type="text" placeholder="12:30"></label>
+      <div class="field">
+        <div class="lab"><label for="balance">One-leg stand (s)</label><button type="button" class="info" data-info="Stand on one leg, eyes open, hands on hips. Time how long until your raised foot touches down or your standing foot moves. Stop at 45 seconds." aria-label="About this field" aria-expanded="false">i</button></div>
+        <input id="balance" type="number" min="0" max="45" step="1">
+      </div>
+      <div class="field">
+        <div class="lab"><label for="run">1.5-mile run time</label><button type="button" class="info" data-info="Your best-effort time for 1.5 miles (2.4 km) on flat ground, as minutes:seconds. Used to estimate VO₂max, and it&#x27;s much more accurate than the resting-heart-rate estimate." aria-label="About this field" aria-expanded="false">i</button></div>
+        <input id="run" type="text" inputmode="numeric" placeholder="12:30">
+      </div>
     </div>
-    <details>
-      <summary>How to do the sitting-rising test</summary>
-      <p class="sub" style="margin-top:6px">Barefoot, from standing, sit down on the floor cross-legged, then stand back up, without using anything for support if you can. Start at 10 (5 for sitting + 5 for rising). Subtract 1 each time you use a hand, knee, forearm or the side of a leg for support, and 0.5 for a visible loss of balance. (Araújo &amp; Brito, 2012)</p>
-    </details>
   </fieldset>
   <div class="btns">
     <button type="button" id="example">Load example</button>
     <button type="button" id="clear">Clear all</button>
   </div>
 </form>
+<div id="infoPop" role="dialog" aria-label="Field help" hidden></div>
 
 <section id="results"></section>
 </main>
@@ -106,6 +151,7 @@
 <script src="js/compute.js"></script>
 <script src="js/charts.js"></script>
 <script src="js/render.js"></script>
+<script src="js/info-popups.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

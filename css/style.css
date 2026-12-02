@@ -161,3 +161,24 @@ details summary { cursor: pointer; color: var(--text-2); font-size: 13px; margin
 /* section-level (i) in a card's top-right corner, level with the heading */
 .card.has-corner { position: relative; }
 .card.has-corner > button.info.corner { top: 22px; right: 20px; }
+
+/* ---- Short windows: the 2-column input panel (~930px tall) would need its own scrollbar.
+   Lay the fields out in 3 columns instead so the whole panel fits. ---- */
+@media (min-width: 901px) and (max-height: 952px) {
+  #form fieldset { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
+  #form .row { display: contents; }               /* fields flow straight into the 3-column grid */
+  #form .row.one:not(#hMet) > .field { grid-column: 1 / -1; } /* activity level keeps a full-width row */
+}
+/* wide enough: keep the sticky sidebar, just wider */
+@media (min-width: 1100px) and (max-height: 952px) {
+  main { grid-template-columns: 520px 1fr; }
+}
+/* not wide enough for a 520px sidebar: stack the form above the results, like on phones */
+@media (min-width: 901px) and (max-width: 1099px) and (max-height: 952px) {
+  main { grid-template-columns: 1fr; }
+  form.card { position: static; max-height: none; }
+}
+/* even the 3-column panel (~755px) doesn't fit: let it scroll with the page instead of inside itself */
+@media (min-width: 901px) and (max-height: 778px) {
+  form.card { position: static; max-height: none; }
+}

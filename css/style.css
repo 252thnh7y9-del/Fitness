@@ -66,7 +66,10 @@ button.info {
   border: 1px solid var(--axis); background: transparent; color: var(--text-2);
 }
 button.info:hover, button.info[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+/* (i) pinned to a card's top-right corner */
+button.info.corner { position: absolute; top: 10px; right: 10px; }
 #infoPop {
+  white-space: pre-line;
   position: fixed; z-index: 20; max-width: 280px; padding: 10px 12px; border-radius: 8px;
   background: var(--surface); color: var(--text); border: 1px solid var(--border);
   box-shadow: 0 6px 20px rgba(0,0,0,.18); font-size: 13px; line-height: 1.45;
@@ -98,7 +101,8 @@ h2 { font-size: 18px; margin: 0 0 4px; }
 .hero-num { font-size: 64px; font-weight: 700; line-height: 1; }
 .hero-num span { font-size: 20px; color: var(--text-2); font-weight: 500; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-.tile { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile { position: relative; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .k { padding-right: 22px; }
 .tiles.wide { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .tile .k { font-size: 12.5px; color: var(--text-2); }
 .tile .v { font-size: 26px; font-weight: 650; margin: 2px 0 6px; }
@@ -114,7 +118,8 @@ h2 { font-size: 18px; margin: 0 0 4px; }
 .t2 { background: var(--t2); color: var(--t2-ink); } .t3 { background: var(--t3); color: var(--t3-ink); }
 .t4 { background: var(--t4); color: var(--t4-ink); } .tn { background: var(--grid); color: var(--text); }
 .tests { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
-.test { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.test { position: relative; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.test-head { padding-right: 26px; }
 .test-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .test-head b { font-size: 14px; }
 .test .val { font-size: 22px; font-weight: 650; }

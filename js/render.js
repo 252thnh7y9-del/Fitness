@@ -1,20 +1,27 @@
 "use strict";
 /* Builds the results page (cards, tiles, tables) from compute() output. */
 
+/* (i) button for a card's corner; the note's text (HTML allowed) opens in the shared help popup. */
+function escAttr(t) { return t.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function cornerInfo(...notesHtml) {
+  const tmp = document.createElement("div"), parts = [];
+  for (const h of notesHtml) if (h) { tmp.innerHTML = h; parts.push(tmp.textContent.trim()); }
+  if (!parts.length) return "";
+  return `<button type="button" class="info corner" data-info="${escAttr(parts.join("\n\n"))}" aria-label="More information" aria-expanded="false">i</button>`;
+}
+
 function bandTile(label, value, unit, bands, v, badgeLabel, note, fv) {
   const band = bandAt(bands, v), T = TIERS[band[2]];
-  return `<div class="tile"><div class="k">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>
+  return `<div class="tile">${cornerInfo(note)}<div class="k">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>
     ${bandStripSVG(bands, v, fv)}
-    <div style="margin-top:2px"><span class="badge ${T.cls}">${T.icon ? T.icon + " " : ""}${badgeLabel || band[3] || T.label}</span></div>
-    ${note ? `<div class="note">${note}</div>` : ""}</div>`;
+    <div style="margin-top:2px"><span class="badge ${T.cls}">${T.icon ? T.icon + " " : ""}${badgeLabel || band[3] || T.label}</span></div></div>`;
 }
 
 /* ============================== render ============================== */
 let normKey = null;
 function metricTile(label, value, unit, score, badgeLabel, note) {
-  return `<div class="tile"><div class="k">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>
-    ${score != null ? meter(score) + `<div style="margin-top:6px">${badge(score, badgeLabel)}</div>` : badgeLabel ? `<div><span class="badge tn">${badgeLabel}</span></div>` : ""}
-    ${note ? `<div class="note">${note}</div>` : ""}</div>`;
+  return `<div class="tile">${cornerInfo(note)}<div class="k">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>
+    ${score != null ? meter(score) + `<div style="margin-top:6px">${badge(score, badgeLabel)}</div>` : badgeLabel ? `<div><span class="badge tn">${badgeLabel}</span></div>` : ""}</div>`;
 }
 function render() {
   const d = readInputs(); save();
@@ -57,9 +64,8 @@ function render() {
     for (const k of tk) {
       const t = R.tests[k], el = document.createElement("div"); el.className = "test";
       const shown = k === "pushups" ? `${t.raw} <small>reps</small>` : `${fmt(t.v, TESTS[k].dec)} <small>${TESTS[k].unit}</small>`;
-      el.innerHTML = `<div class="test-head"><b>${TESTS[k].name}</b>${badge(t.p)}</div><div class="val">${shown} <small>· ${ord(t.p)} percentile</small></div>`;
+      el.innerHTML = `${cornerInfo(t.note, `Norms: ${TESTS[k].src}`)}<div class="test-head"><b>${TESTS[k].name}</b>${badge(t.p)}</div><div class="val">${shown} <small>· ${ord(t.p)} percentile</small></div>`;
       el.appendChild(bulletStrip(k, t, d.sex, d.age));
-      el.insertAdjacentHTML("beforeend", `${t.note ? `<p>${t.note}</p>` : ""}<p>Norms: ${TESTS[k].src}</p>`);
       grid.appendChild(el);
     }
 
@@ -97,7 +103,7 @@ function render() {
     if (M.absiZ != null) { const g = absiGroup(M.absiZ);
       tiles.push(bandTile("ABSI z-score", (M.absiZ >= 0 ? "+" : "−") + Math.abs(M.absiZ).toFixed(2), "", B.absiz, M.absiZ, null,
         `ABSI ${M.absi.toFixed(5)} vs. reference ${M.absiMean.toFixed(5)} ± ${M.absiSd.toFixed(5)} (${S_ === "m" ? "men" : "women"}, age ${M.absiAge === 85 ? "85+" : M.absiAge}; Krakauer &amp; Krakauer 2012, NHANES 1999–2004). A reference risk group, not a diagnosis or a personal probability of death.`, v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(3))); }
-    if (M.lbm != null) tiles.push(metricTile("Lean mass / fat mass", kg(M.lbm), "", null, null, `Fat mass: ${kg(M.fatMass)}`));
+    if (M.lbm != null) tiles.push(metricTile("Lean mass / fat mass", kg(M.lbm), "", null, `Fat mass: ${kg(M.fatMass)}`, "Lean mass is everything except fat: muscle, bone, organs and water. Both come from your body-fat estimate and weight."));
     if (M.ffmiN != null) tiles.push(bandTile("Fat-free mass index", fmt(M.ffmiN, 1), "kg/m²", B.ffmi(S_), M.ffmiN, null, "Height-normalized muscularity. Typical: men 18–20, women 14–17. Above ~25 (men) is rare without drugs (Kouri 1995).", v => +v.toFixed(1) + ""));
     if (M.targetW != null) tiles.push(metricTile("Weight at healthy body fat", kg(M.targetW), "", null, `${fmt(M.targetBF, 0)}% body fat`, "If you kept your current lean mass."));
     const c = card(`<h2>Body composition</h2><p class="sub">Estimated from your measurements. Tape-measure methods are typically within ±3–4% body fat of lab (DXA) results.</p>`);

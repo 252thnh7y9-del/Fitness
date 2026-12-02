@@ -178,7 +178,7 @@ function hrZones(R) {
   const pct = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
   const bpm = pct.map(p => rhr ? rhr + (max - rhr) * p : max * p); // Karvonen if RHR known
   const names = ["Recovery", "Endurance", "Aerobic", "Threshold", "Max effort"];
-  const W = 680, H = 78, L = 0;
+  const W = 680, H = 36, L = 0;
   const svg = S("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Heart-rate training zones" });
   const x = v => L + (W - L) * (v - bpm[0]) / (bpm[5] - bpm[0]);
   for (let i = 0; i < 5; i++) {
@@ -189,8 +189,6 @@ function hrZones(R) {
     svgText(svg, (x0 + x1) / 2, 28, `${Math.round(bpm[i])}–${Math.round(bpm[i + 1])} bpm`, { "text-anchor": "middle", fill: ink, "font-size": 11 });
     hover(r, () => `<b>${names[i]}</b><br>${Math.round(bpm[i])}–${Math.round(bpm[i + 1])} bpm<br>${Math.round(pct[i]*100)}–${Math.round(pct[i+1]*100)}% of ${rhr ? "heart-rate reserve" : "max HR"}`);
   }
-  svgText(svg, 0, 54, rhr ? `Karvonen method: resting ${rhr} + % of reserve (${Math.round(max - rhr)} bpm)` : "Percent of estimated max HR (add resting HR for Karvonen zones)", { "font-size": 11 });
-  svgText(svg, W, 54, `Est. max HR ${Math.round(max)} bpm (Tanaka: 208 − 0.7 × age)`, { "font-size": 11, "text-anchor": "end" });
   return svg;
 }
 

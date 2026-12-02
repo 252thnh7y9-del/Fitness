@@ -164,6 +164,12 @@ function render() {
     if (M.bmr != null) tiles.push(metricTile("Basal metabolic rate", Math.round(M.bmr), "kcal/day", null, null, M.bmrKatch != null ? `Avg of Mifflin-St Jeor (${Math.round(M.bmrMifflin)}) and Katch-McArdle (${Math.round(M.bmrKatch)}).` : "Mifflin-St Jeor equation."));
     if (M.tdee != null) tiles.push(metricTile("Daily calorie needs", Math.round(M.tdee), "kcal/day", null, null, `To lose ~0.5 kg (1 lb)/week: about ${Math.round(M.tdee - 500)} kcal/day.`));
     const c = card(`<h2>Heart &amp; energy</h2><p class="sub">Heart-rate training zones and metabolic estimates.</p>`);
+    const zonesInfo = cornerInfo(
+      "Heart-rate ranges for training, from easy (Recovery) to all-out (Max effort). Each range trains your body in a different way.",
+      d.rhr ? `Karvonen method: resting ${d.rhr} + % of reserve (${Math.round(M.hrMax - d.rhr)} bpm). The zones are 50–60, 60–70, 70–80, 80–90 and 90–100% of that reserve.`
+            : "Percent of estimated max HR (50–60, 60–70, 70–80, 80–90 and 90–100%). Add your resting heart rate for Karvonen zones.",
+      `Est. max HR ${Math.round(M.hrMax)} bpm (Tanaka: 208 − 0.7 × age). Individual values vary by about ±10 bpm.`);
+    c.insertAdjacentHTML("beforeend", `<div class="zones-head"><span>Heart-rate training zones</span>${zonesInfo}</div>`);
     c.appendChild(hrZones(R));
     c.insertAdjacentHTML("beforeend", `<div class="tiles" style="margin-top:14px">${tiles.join("")}</div>`);
   }

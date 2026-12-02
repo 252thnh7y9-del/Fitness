@@ -106,7 +106,7 @@ function render() {
     for (const k of tk) {
       const t = R.tests[k], el = document.createElement("div"); el.className = "test";
       const shown = k === "pushups" ? `${t.raw} <small>reps</small>` : `${fmt(t.v, TESTS[k].dec)} <small>${TESTS[k].unit}</small>`;
-      el.innerHTML = `${cornerInfo(TESTS[k].about, t.note, `Norms: ${TESTS[k].src}`)}<div class="test-head"><b>${TESTS[k].name}</b>${badge(t.p)}</div><div class="val">${shown} <small>· ${ord(t.p)} percentile</small></div>`;
+      el.innerHTML = `<div class="test-head"><b>${TESTS[k].name}</b><span class="test-tags">${badge(t.p)}${cornerInfo(TESTS[k].about, t.note, `Norms: ${TESTS[k].src}`)}</span></div><div class="val">${shown} <small>· ${ord(t.p)} percentile</small></div>`;
       el.appendChild(bulletStrip(k, t, d.sex, d.age));
       grid.appendChild(el);
     }

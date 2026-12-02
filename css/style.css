@@ -119,8 +119,10 @@ h2 { font-size: 18px; margin: 0 0 4px; }
 .t4 { background: var(--t4); color: var(--t4-ink); } .tn { background: var(--grid); color: var(--text); }
 .tests { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
 .test { position: relative; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
-.test-head { padding-right: 26px; }
-.test-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.test-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+/* badge + (i) sit together at the right of a test card's title row, centered on each other */
+.test-tags { display: flex; align-items: center; gap: 8px; flex: none; }
+.test-tags button.info.corner { position: static; }
 .test-head b { font-size: 14px; }
 .test .val { font-size: 22px; font-weight: 650; }
 .test .val small { font-size: 12.5px; color: var(--text-2); font-weight: 500; }

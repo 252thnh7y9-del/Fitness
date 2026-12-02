@@ -5,7 +5,7 @@ function bandTile(label, value, unit, bands, v, badgeLabel, note, fv) {
   const band = bandAt(bands, v), T = TIERS[band[2]];
   return `<div class="tile"><div class="k">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>
     ${bandStripSVG(bands, v, fv)}
-    <div style="margin-top:2px"><span class="badge ${T.cls}">${T.icon} ${badgeLabel || band[3] || T.label}</span></div>
+    <div style="margin-top:2px"><span class="badge ${T.cls}">${T.icon ? T.icon + " " : ""}${badgeLabel || band[3] || T.label}</span></div>
     ${note ? `<div class="note">${note}</div>` : ""}</div>`;
 }
 
@@ -138,4 +138,4 @@ function render() {
   </ul>
   <p class="sub" style="margin-top:10px">Percentiles are interpolated from published category tables or modeled as normal distributions around published medians, so treat them as estimates (±5–10 percentile points). This is an educational tool, not medical advice. Talk to a clinician before starting hard exercise if you have heart, joint or other health concerns.</p>`);
 }
-function tierKey() { return `<span class="tierkey">${TIERS.map((t, i) => `<span class="badge ${t.cls}">${t.icon} ${t.label} ${t.min}${i < 4 ? "–" + TIERS[i + 1].min : "+"}</span>`).join("")}</span>`; }
+function tierKey() { return `<span class="tierkey">${TIERS.map((t, i) => `<span class="badge ${t.cls}">${t.icon ? t.icon + " " : ""}${t.label} ${t.min}${i < 4 ? "–" + TIERS[i + 1].min : "+"}</span>`).join("")}</span>`; }

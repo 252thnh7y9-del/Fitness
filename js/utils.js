@@ -28,15 +28,16 @@ function erf(x) { // Abramowitz-Stegun 7.1.26
 const Phi = z => 0.5 * (1 + erf(z / Math.SQRT2));
 
 /* ============================== tiers ============================== */
+// Only Excellent carries an icon; the other tiers are shown by color and label.
 const TIERS = [
-  { min: 0,  label: "Poor",      cls: "t0", icon: "▼" },
-  { min: 20, label: "Fair",      cls: "t1", icon: "!" },
-  { min: 40, label: "Average",   cls: "t2", icon: "●" },
-  { min: 60, label: "Good",      cls: "t3", icon: "▲" },
+  { min: 0,  label: "Poor",      cls: "t0", icon: "" },
+  { min: 20, label: "Fair",      cls: "t1", icon: "" },
+  { min: 40, label: "Average",   cls: "t2", icon: "" },
+  { min: 60, label: "Good",      cls: "t3", icon: "" },
   { min: 80, label: "Excellent", cls: "t4", icon: "★" },
 ];
 const tierOf = s => { let t = TIERS[0]; for (const x of TIERS) if (s >= x.min) t = x; return t; };
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const tierColor = s => cssVar("--" + tierOf(s).cls);
-const badge = (s, label) => { const t = tierOf(s); return `<span class="badge ${t.cls}">${t.icon} ${label || t.label}</span>`; };
+const badge = (s, label) => { const t = tierOf(s); return `<span class="badge ${t.cls}">${t.icon ? t.icon + " " : ""}${label || t.label}</span>`; };
 const meter = s => `<div class="meter" aria-hidden="true"><div style="width:${clamp(s,2,100)}%;background:${tierColor(s)}"></div></div>`;

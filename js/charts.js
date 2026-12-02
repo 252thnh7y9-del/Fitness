@@ -41,7 +41,7 @@ function percentileChart(R) {
     const t = R.tests[k], y = top + i * rowH, tr = tierOf(t.p);
     svgText(svg, L - 10, y + rowH / 2 + 4, TESTS[k].short, { "text-anchor": "end", fill: cssVar("--text"), "font-size": 12.5 });
     S("path", { d: roundRectPath(x(0), y + 7, Math.max(4, x(t.p) - x(0)), rowH - 14, 0, 4), fill: tierColor(t.p) }, svg);
-    svgText(svg, x(t.p) + 6, y + rowH / 2 + 4, `${ord(t.p)} · ${tr.icon} ${tr.label}`, { fill: cssVar("--text"), "font-size": 12 });
+    svgText(svg, x(t.p) + 6, y + rowH / 2 + 4, `${ord(t.p)} · ${tr.icon ? tr.icon + " " : ""}${tr.label}`, { fill: cssVar("--text"), "font-size": 12 });
     const hit = S("rect", { x: 0, y, width: W, height: rowH, fill: "transparent" }, svg);
     hover(hit, () => `<b>${TESTS[k].name}</b><br>Your result: ${k === "pushups" && t.raw != null ? t.raw + " reps" : valStr(k, t.v)}<br>Percentile: <b>${ord(t.p)}</b> (${tr.label})<br>Typical (50th) for you: ${valStr(k, valueAt(k, 50, R.d.sex, R.d.age))}`);
   });
@@ -65,7 +65,7 @@ function bulletStrip(k, t, s, a) {
     if (xb - xa < 0.5) continue;
     const r = S("rect", { x: xa + 1, y: 8, width: Math.max(0.5, xb - xa - 2), height: 12, rx: 2, fill: cssVar("--" + TIERS[i].cls), opacity: 0.9 }, svg);
     const range = `${fmt(Math.min(cuts[i], cuts[i+1]), TESTS[k].dec)}–${fmt(Math.max(cuts[i], cuts[i+1]), TESTS[k].dec)}`;
-    hover(r, () => `<b>${TIERS[i].icon} ${TIERS[i].label}</b><br>${range} ${TESTS[k].unit}<br><span style="color:var(--text-2)">for your age &amp; sex</span>`);
+    hover(r, () => `<b>${TIERS[i].icon ? TIERS[i].icon + " " : ""}${TIERS[i].label}</b><br>${range} ${TESTS[k].unit}<br><span style="color:var(--text-2)">for your age &amp; sex</span>`);
     const lx = x(cuts[i]);
     if (i > 0 && lx > pad + 8 && lx < W - pad - 8 && (lastLab == null || Math.abs(lx - lastLab) >= 28)) {
       svgText(svg, lx, 34, fmt(cuts[i], TESTS[k].dec), { "text-anchor": "middle", "font-size": 10.5 });
@@ -202,7 +202,7 @@ function bandStripSVG(bands, v, fv) {
   bands.forEach(([a, b, t, name], i) => {
     const x0 = x(a), x1 = x(b), T = TIERS[t];
     const rng = i === 0 ? `below ${fv(b)}` : i === bands.length - 1 ? `${fv(a)} and above` : `${fv(a)}${/[+−-]/.test(fv(a) + fv(b)) ? " to " : "–"}${fv(b)}`;
-    out += `<rect x="${x0 + (i ? 1 : 0)}" y="8" width="${Math.max(0.5, x1 - x0 - (i ? 1 : 0) - (i < bands.length - 1 ? 1 : 0))}" height="12" rx="2" style="fill:var(--${T.cls})" opacity="0.9" data-tip="<b>${T.icon} ${name || T.label}</b><br>${rng}"></rect>`;
+    out += `<rect x="${x0 + (i ? 1 : 0)}" y="8" width="${Math.max(0.5, x1 - x0 - (i ? 1 : 0) - (i < bands.length - 1 ? 1 : 0))}" height="12" rx="2" style="fill:var(--${T.cls})" opacity="0.9" data-tip="<b>${T.icon ? T.icon + " " : ""}${name || T.label}</b><br>${rng}"></rect>`;
     if (i > 0 && x0 - lastLab >= 24) { out += `<text x="${x0}" y="33" text-anchor="middle" font-size="10" style="fill:var(--text-2)">${fv(a)}</text>`; lastLab = x0; }
   });
   const mx = x(v);

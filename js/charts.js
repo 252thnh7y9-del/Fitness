@@ -185,9 +185,9 @@ function hrZones(R) {
     const x0 = x(bpm[i]), x1 = x(bpm[i + 1]), fill = cssVar("--z" + (i + 1));
     const r = S("rect", { x: x0 + (i ? 1 : 0), y: 0, width: x1 - x0 - (i ? 1 : 0) - (i < 4 ? 1 : 0), height: 34, rx: 3, fill }, svg);
     const ink = i < 2 ? cssVar("--z-ink-light") : "#ffffff";
-    svgText(svg, (x0 + x1) / 2, 15, `Zone ${i + 1} · ${names[i]}`, { "text-anchor": "middle", fill: ink, "font-size": 11.5, "font-weight": 600 });
+    svgText(svg, (x0 + x1) / 2, 15, names[i], { "text-anchor": "middle", fill: ink, "font-size": 11.5, "font-weight": 600 });
     svgText(svg, (x0 + x1) / 2, 28, `${Math.round(bpm[i])}–${Math.round(bpm[i + 1])} bpm`, { "text-anchor": "middle", fill: ink, "font-size": 11 });
-    hover(r, () => `<b>Zone ${i + 1}: ${names[i]}</b><br>${Math.round(bpm[i])}–${Math.round(bpm[i + 1])} bpm<br>${Math.round(pct[i]*100)}–${Math.round(pct[i+1]*100)}% of ${rhr ? "heart-rate reserve" : "max HR"}`);
+    hover(r, () => `<b>${names[i]}</b><br>${Math.round(bpm[i])}–${Math.round(bpm[i + 1])} bpm<br>${Math.round(pct[i]*100)}–${Math.round(pct[i+1]*100)}% of ${rhr ? "heart-rate reserve" : "max HR"}`);
   }
   svgText(svg, 0, 54, rhr ? `Karvonen method: resting ${rhr} + % of reserve (${Math.round(max - rhr)} bpm)` : "Percent of estimated max HR (add resting HR for Karvonen zones)", { "font-size": 11 });
   svgText(svg, W, 54, `Est. max HR ${Math.round(max)} bpm (Tanaka: 208 − 0.7 × age)`, { "font-size": 11, "text-anchor": "end" });

@@ -169,7 +169,8 @@ function render() {
       d.rhr ? `Karvonen method: resting ${d.rhr} + % of reserve (${Math.round(M.hrMax - d.rhr)} bpm). The zones are 50–60, 60–70, 70–80, 80–90 and 90–100% of that reserve.`
             : "Percent of estimated max HR (50–60, 60–70, 70–80, 80–90 and 90–100%). Add your resting heart rate for Karvonen zones.",
       `Est. max HR ${Math.round(M.hrMax)} bpm (Tanaka: 208 − 0.7 × age). Individual values vary by about ±10 bpm.`);
-    c.insertAdjacentHTML("beforeend", `<div class="zones-head"><span>Heart-rate training zones</span>${zonesInfo}</div>`);
+    c.classList.add("has-corner");
+    c.insertAdjacentHTML("afterbegin", zonesInfo); // (i) in the section's top-right corner
     c.appendChild(hrZones(R));
     c.insertAdjacentHTML("beforeend", `<div class="tiles" style="margin-top:14px">${tiles.join("")}</div>`);
   }

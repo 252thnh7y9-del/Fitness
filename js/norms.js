@@ -42,18 +42,21 @@ const pullAgeFactor = a => interp([[29,1],[35,0.9],[45,0.75],[55,0.6],[65,0.45],
 // pct(value, sex, age) -> 0..100 percentile vs. same age & sex; better: "high" | "low"
 const TESTS = {
   vo2: {
+    about: "VO₂max is the most oxygen your body can use during all-out exercise, the standard measure of aerobic (cardio) fitness. Higher is better, and it's one of the strongest predictors of how long people live.",
     name: "VO₂max (estimated)", short: "VO₂max", unit: "ml/kg/min", cat: "cardio", better: "high",
     range: [5, 90], dec: 1,
     pct: (v, s, a) => 100 * Phi((v - vo2Med(s, a)) / interp(VO2_SD[s], a)),
     src: "FRIEND registry, Kaminsky et al. 2015",
   },
   rhr: {
+    about: "How many times your heart beats per minute at complete rest. A lower resting rate usually means a stronger, more efficient heart and better aerobic fitness.",
     name: "Resting heart rate", short: "Resting HR", unit: "bpm", cat: "cardio", better: "low",
     range: [25, 140], dec: 0,
     pct: (v, s, a) => 100 * (1 - Phi((v - (s === "m" ? 70 : 73)) / 10.5)),
     src: "NHANES population distribution (Ostchega et al. 2011)",
   },
   pushups: {
+    about: "Push-ups measure upper-body muscular endurance in the chest, shoulders, arms and core. In middle-aged men, being able to do more push-ups is linked to lower heart-disease risk.",
     name: "Push-ups", short: "Push-ups", unit: "reps", cat: "strength", better: "high",
     range: [0, 120], dec: 0,
     pct: (v, s, a) => { const r = PUSH[s][band(a, PUSH_EDGES)];
@@ -61,12 +64,14 @@ const TESTS = {
     src: "CSEP Physical Activity, Fitness & Lifestyle Approach",
   },
   pullups: {
+    about: "Pull-ups measure upper-body pulling strength relative to your body weight, mainly the back and arms. They're hard for most people, so even a few is a solid result.",
     name: "Pull-ups", short: "Pull-ups", unit: "reps", cat: "strength", better: "high",
     range: [0, 60], dec: 0,
     pct: (v, s, a) => { const f = pullAgeFactor(a); return interp(PULL[s].map(([x, p]) => [x * f, p]), v); },
     src: "Approximate; military & fitness-test data (no large population norms)",
   },
   situps: {
+    about: "The 1-minute sit-up test measures how many times your abdominal and hip muscles can repeat a movement quickly. It's a standard part of YMCA and military fitness tests.",
     name: "Sit-ups (1 min)", short: "Sit-ups", unit: "reps", cat: "strength", better: "high",
     range: [0, 100], dec: 0,
     pct: (v, s, a) => { const r = SIT[s][band(a, SIT_EDGES)];
@@ -74,12 +79,14 @@ const TESTS = {
     src: "YMCA / ACSM 1-minute sit-up norms",
   },
   grip: {
+    about: "Grip strength is how hard you can squeeze with one hand. It's a simple stand-in for overall muscle strength and a well-established predictor of health and longevity, especially as you age.",
     name: "Grip strength", short: "Grip", unit: "kg", cat: "strength", better: "high",
     range: [0, 100], dec: 1,
     pct: (v, s, a) => 100 * Phi((v - interp(GRIP_MED[s], a)) / interp(GRIP_SD[s], a)),
     src: "Dodds et al. 2014 normative grip data",
   },
   srt: {
+    about: "The sitting-rising test checks whether you can get down to the floor and back up without support. It combines leg strength, flexibility, balance and coordination, and low scores are linked to higher mortality in middle-aged and older adults.",
     name: "Sitting-rising test", short: "Sit-rise", unit: "/ 10", cat: "mobility", better: "high",
     range: [0, 10], dec: 1,
     pct: (v, s, a) => { const sh = Math.max(0, a - 45) * 0.05;
@@ -87,6 +94,7 @@ const TESTS = {
     src: "Brito, Araújo et al. 2012 (Eur J Prev Cardiol)",
   },
   balance: {
+    about: "How long you can stand on one leg with your eyes open, a measure of static balance. Balance declines with age, and poor balance is linked to falls and higher mortality.",
     name: "One-leg stand", short: "Balance", unit: "s", cat: "mobility", better: "high",
     range: [0, 45], dec: 0,
     pct: (v, s, a) => { const p = 100 * Phi((v - interp(BAL_MEAN, a)) / interp(BAL_SD, a));

@@ -10,9 +10,51 @@ function cornerInfo(...notesHtml) {
   return `<button type="button" class="info corner" data-info="${escAttr(parts.join("\n\n"))}" aria-label="More information" aria-expanded="false">i</button>`;
 }
 
+/* Plain-language summary shown first in each metric card's (i) popup, keyed by card title. */
+const CARD_ABOUT = {
+  "Body fat (best estimate)":
+    "The percentage of your body weight that is fat. This is the page's best estimate, combining the US Navy and RFM tape-measure methods.",
+  "Body fat: US Navy method":
+    "A tape-measure formula developed by the US Navy that estimates body fat from your height and your neck and waist measurements (plus hips for women).",
+  "Body fat: Relative Fat Mass (RFM)":
+    "Relative Fat Mass estimates body fat from just your height and waist. It was designed to be simple and was checked against DXA body scans.",
+  "Body Mass Index":
+    "Body Mass Index is your weight divided by your height squared. It's a quick screen for weight-related health risk, but it can't tell muscle from fat.",
+  "Waist-to-height ratio":
+    "Your waist measurement divided by your height, a simple indicator of belly fat. Keeping your waist under half your height is linked to lower heart and diabetes risk.",
+  "Waist circumference":
+    "Your waist size on its own. A larger waist reflects more belly (visceral) fat, which carries more health risk than fat stored elsewhere.",
+  "Waist-to-hip ratio":
+    "Your waist divided by your hips. It shows how much of your fat sits around your middle rather than your hips; more around the middle means higher risk.",
+  "Body Roundness Index":
+    "The Body Roundness Index estimates how round your body is from your waist and height, as a proxy for body and belly fat. Both very low and high values are linked to higher mortality.",
+  "ABSI z-score":
+    "A Body Shape Index measures how large your waist is for your height and weight, capturing belly fat that BMI misses. The z-score compares you with US adults of your age and sex; higher means a larger waist than typical.",
+  "Lean mass / fat mass":
+    "Your weight split into lean mass and fat mass. Lean mass is everything except fat: muscle, bone, organs and water.",
+  "Fat-free mass index":
+    "Fat-free mass index is your lean mass adjusted for height, a measure of how muscular you are. It lets people of different heights be compared fairly.",
+  "Weight at healthy body fat":
+    "An estimate of what you would weigh at a healthy body-fat level for your age if you kept all your current lean mass.",
+  "Estimated max heart rate":
+    "The highest heart rate you can reach during all-out effort, estimated from your age. It's used to set the heart-rate training zones above.",
+  "Resting heart rate":
+    "How many times your heart beats per minute at complete rest. A lower resting rate usually means a stronger, more efficient heart and better aerobic fitness.",
+  "VO₂max (estimated)":
+    "VO₂max is the most oxygen your body can use during all-out exercise, the standard measure of aerobic (cardio) fitness. Higher is better, and it's one of the strongest predictors of how long people live.",
+  "Peak aerobic capacity":
+    "Your VO₂max expressed in METs, multiples of the energy you use at rest. Doctors often use METs from exercise tests to judge heart health.",
+  "Fitness age":
+    "The age at which a typical person has the same VO₂max as you. A fitness age below your real age means your cardio fitness is better than average for your age.",
+  "Basal metabolic rate":
+    "The calories your body burns at complete rest just to stay alive: breathing, circulation, and keeping your organs running.",
+  "Daily calorie needs":
+    "Your estimated total calories burned per day, including activity. Eating about this much keeps your weight stable.",
+};
+
 function bandTile(label, value, unit, bands, v, badgeLabel, note, fv) {
   const band = bandAt(bands, v), T = TIERS[band[2]];
-  return `<div class="tile">${cornerInfo(note)}<div class="k">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>
+  return `<div class="tile">${cornerInfo(CARD_ABOUT[label], note)}<div class="k">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>
     ${bandStripSVG(bands, v, fv)}
     <div style="margin-top:2px"><span class="badge ${T.cls}">${T.icon ? T.icon + " " : ""}${badgeLabel || band[3] || T.label}</span></div></div>`;
 }
@@ -20,7 +62,7 @@ function bandTile(label, value, unit, bands, v, badgeLabel, note, fv) {
 /* ============================== render ============================== */
 let normKey = null;
 function metricTile(label, value, unit, score, badgeLabel, note) {
-  return `<div class="tile">${cornerInfo(note)}<div class="k">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>
+  return `<div class="tile">${cornerInfo(CARD_ABOUT[label], note)}<div class="k">${label}</div><div class="v">${value}${unit ? ` <small>${unit}</small>` : ""}</div>
     ${score != null ? meter(score) + `<div style="margin-top:6px">${badge(score, badgeLabel)}</div>` : badgeLabel ? `<div><span class="badge tn">${badgeLabel}</span></div>` : ""}</div>`;
 }
 function render() {
@@ -64,7 +106,7 @@ function render() {
     for (const k of tk) {
       const t = R.tests[k], el = document.createElement("div"); el.className = "test";
       const shown = k === "pushups" ? `${t.raw} <small>reps</small>` : `${fmt(t.v, TESTS[k].dec)} <small>${TESTS[k].unit}</small>`;
-      el.innerHTML = `${cornerInfo(t.note, `Norms: ${TESTS[k].src}`)}<div class="test-head"><b>${TESTS[k].name}</b>${badge(t.p)}</div><div class="val">${shown} <small>· ${ord(t.p)} percentile</small></div>`;
+      el.innerHTML = `${cornerInfo(TESTS[k].about, t.note, `Norms: ${TESTS[k].src}`)}<div class="test-head"><b>${TESTS[k].name}</b>${badge(t.p)}</div><div class="val">${shown} <small>· ${ord(t.p)} percentile</small></div>`;
       el.appendChild(bulletStrip(k, t, d.sex, d.age));
       grid.appendChild(el);
     }
@@ -91,7 +133,7 @@ function render() {
       if (M.bfNavy != null) tiles.push(bandTile("Body fat: US Navy method", fmt(M.bfNavy, 1), "%", bb, M.bfNavy, null, `ACE category: ${aceCategory(S_, M.bfNavy)}. Height, waist and neck${S_ === "f" ? ", hips" : ""} (Hodgdon &amp; Beckett 1984).`, v => fmt(v, 0)));
       if (M.bfRfm != null) tiles.push(bandTile("Body fat: Relative Fat Mass (RFM)", fmt(M.bfRfm, 1), "%", bb, M.bfRfm, null, `ACE category: ${aceCategory(S_, M.bfRfm)}. ${S_ === "m" ? 64 : 76} − 20 × height ÷ waist (Woolcott &amp; Bergman 2018; checked against DXA scans).`, v => fmt(v, 0)));
     }
-    if (M.bmi != null) tiles.push(bandTile("Body Mass Index", fmt(M.bmi, 1), "kg/m²", B.bmi, M.bmi, bmiCat(M.bmi), `WHO categories; lowest mortality at 20–25 (Global BMI Mortality Collaboration 2016). Healthy weight for your height: ${kg(M.healthyW[0])}–${kg(M.healthyW[1])}. BMI can't tell muscle from fat.`, v => +v.toFixed(1) + ""));
+    if (M.bmi != null) tiles.push(bandTile("Body Mass Index", fmt(M.bmi, 1), "kg/m²", B.bmi, M.bmi, bmiCat(M.bmi), `WHO categories; lowest mortality at 20–25 (Global BMI Mortality Collaboration 2016). Healthy weight for your height: ${kg(M.healthyW[0])}–${kg(M.healthyW[1])}.`, v => +v.toFixed(1) + ""));
     if (M.whtr != null) tiles.push(bandTile("Waist-to-height ratio", fmt(M.whtr, 2), "", B.whtr, M.whtr, null, "Ashwell 2012: 0.4–0.5 healthy, 0.5–0.6 increased risk, 0.6+ high risk.", v => fmt(v, 2)));
     if (d.waist != null) {
       const [t1, t2] = S_ === "m" ? [94, 102] : [80, 88];
@@ -103,9 +145,9 @@ function render() {
     if (M.absiZ != null) { const g = absiGroup(M.absiZ);
       tiles.push(bandTile("ABSI z-score", (M.absiZ >= 0 ? "+" : "−") + Math.abs(M.absiZ).toFixed(2), "", B.absiz, M.absiZ, null,
         `ABSI ${M.absi.toFixed(5)} vs. reference ${M.absiMean.toFixed(5)} ± ${M.absiSd.toFixed(5)} (${S_ === "m" ? "men" : "women"}, age ${M.absiAge === 85 ? "85+" : M.absiAge}; Krakauer &amp; Krakauer 2012, NHANES 1999–2004). A reference risk group, not a diagnosis or a personal probability of death.`, v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(3))); }
-    if (M.lbm != null) tiles.push(metricTile("Lean mass / fat mass", kg(M.lbm), "", null, `Fat mass: ${kg(M.fatMass)}`, "Lean mass is everything except fat: muscle, bone, organs and water. Both come from your body-fat estimate and weight."));
-    if (M.ffmiN != null) tiles.push(bandTile("Fat-free mass index", fmt(M.ffmiN, 1), "kg/m²", B.ffmi(S_), M.ffmiN, null, "Height-normalized muscularity. Typical: men 18–20, women 14–17. Above ~25 (men) is rare without drugs (Kouri 1995).", v => +v.toFixed(1) + ""));
-    if (M.targetW != null) tiles.push(metricTile("Weight at healthy body fat", kg(M.targetW), "", null, `${fmt(M.targetBF, 0)}% body fat`, "If you kept your current lean mass."));
+    if (M.lbm != null) tiles.push(metricTile("Lean mass / fat mass", kg(M.lbm), "", null, `Fat mass: ${kg(M.fatMass)}`, "Both numbers come from your body-fat estimate and your weight."));
+    if (M.ffmiN != null) tiles.push(bandTile("Fat-free mass index", fmt(M.ffmiN, 1), "kg/m²", B.ffmi(S_), M.ffmiN, null, "Typical: men 18–20, women 14–17. Above ~25 (men) is rare without drugs (Kouri 1995).", v => +v.toFixed(1) + ""));
+    if (M.targetW != null) tiles.push(metricTile("Weight at healthy body fat", kg(M.targetW), "", null, `${fmt(M.targetBF, 0)}% body fat`, "Target is the lower-middle of the healthy body-fat range for your age and sex (Gallagher 2000)."));
     const c = card(`<h2>Body composition</h2><p class="sub">Estimated from your measurements. Tape-measure methods are typically within ±3–4% body fat of lab (DXA) results.</p>`);
     if (M.bf != null) c.appendChild(bodyFatChart(R));
     c.insertAdjacentHTML("beforeend", `<div class="tiles wide" style="margin-top:14px">${tiles.join("")}</div>`);
@@ -118,7 +160,7 @@ function render() {
     if (d.rhr) { const p = getPct("rhr", d.rhr, d.sex, d.age); tiles.push(metricTile("Resting heart rate", d.rhr, "bpm", p, d.rhr < 50 ? "Athletic" : d.rhr < 60 ? "Excellent" : d.rhr < 70 ? "Good" : d.rhr < 80 ? "Average" : d.rhr <= 100 ? "Elevated" : "High (>100)")); }
     if (M.vo2 != null) tiles.push(metricTile("VO₂max (estimated)", fmt(M.vo2, 1), "ml/kg/min", R.tests.vo2.p, null, `From ${M.vo2Src}.`));
     if (M.mets != null) tiles.push(metricTile("Peak aerobic capacity", fmt(M.mets, 1), "METs", null, null, "Each 1-MET gain is linked to ~13–15% lower mortality (Kodama et al. 2009, JAMA)."));
-    if (M.fitAge != null) tiles.push(metricTile("Fitness age", M.fitAge, "years", null, typeof M.fitAge === "number" ? (M.fitAge < d.age ? `${d.age - M.fitAge} years younger` : M.fitAge > d.age ? `${M.fitAge - d.age} years older` : "Same as your age") : null, "The age at which your VO₂max would be the median (Nes et al. 2013 concept)."));
+    if (M.fitAge != null) tiles.push(metricTile("Fitness age", M.fitAge, "years", null, typeof M.fitAge === "number" ? (M.fitAge < d.age ? `${d.age - M.fitAge} years younger` : M.fitAge > d.age ? `${M.fitAge - d.age} years older` : "Same as your age") : null, "Concept from Nes et al. 2013; uses FRIEND registry VO₂max medians by age."));
     if (M.bmr != null) tiles.push(metricTile("Basal metabolic rate", Math.round(M.bmr), "kcal/day", null, null, M.bmrKatch != null ? `Avg of Mifflin-St Jeor (${Math.round(M.bmrMifflin)}) and Katch-McArdle (${Math.round(M.bmrKatch)}).` : "Mifflin-St Jeor equation."));
     if (M.tdee != null) tiles.push(metricTile("Daily calorie needs", Math.round(M.tdee), "kcal/day", null, null, `To lose ~0.5 kg (1 lb)/week: about ${Math.round(M.tdee - 500)} kcal/day.`));
     const c = card(`<h2>Heart &amp; energy</h2><p class="sub">Heart-rate training zones and metabolic estimates.</p>`);

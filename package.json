@@ -1,0 +1,22 @@
+{
+  "name": "fitness",
+  "version": "1.0.0",
+  "description": "Health & fitness score calculator (static page for GitHub Pages)",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/252thnh7y9-del/fitness.git"
+  },
+  "keywords": [],
+  "author": "",
+  "bugs": {
+    "url": "https://github.com/252thnh7y9-del/fitness/issues"
+  },
+  "homepage": "https://github.com/252thnh7y9-del/fitness#readme",
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "private": true
+}

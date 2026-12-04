@@ -20,35 +20,8 @@ function showTip(ev, html) {
 }
 const hideTip = () => tip.style.opacity = 0;
 function hover(el, fn) { el.addEventListener("mousemove", e => showTip(e, fn(e))); el.addEventListener("mouseleave", hideTip); }
-function roundRectPath(x, y, w, h, rl, rr) { // rounded right end (data end), square left (baseline)
-  rr = Math.min(rr, w / 2, h / 2); rl = Math.min(rl, w / 2, h / 2);
-  return `M${x+rl},${y}H${x+w-rr}Q${x+w},${y} ${x+w},${y+rr}V${y+h-rr}Q${x+w},${y+h} ${x+w-rr},${y+h}H${x+rl}Q${x},${y+h} ${x},${y+h-rl}V${y+rl}Q${x},${y} ${x+rl},${y}Z`;
-}
-const valStr = (k, v) => fmt(v, TESTS[k].dec) + " " + TESTS[k].unit;
 
-/* ---- chart 1: percentile profile (horizontal bars) ---- */
-function percentileChart(R) {
-  const keys = Object.keys(R.tests);
-  const W = 680, L = 120, Rr = 120, rowH = 30, top = 22, H = top + keys.length * rowH + 22;
-  const svg = S("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Percentile for each fitness test" });
-  const x = p => L + (W - L - Rr) * p / 100;
-  for (const g of [0, 20, 40, 60, 80, 100]) {
-    S("line", { x1: x(g), x2: x(g), y1: top - 6, y2: H - 20, stroke: g === 0 ? cssVar("--axis") : cssVar("--grid"), "stroke-width": 1 }, svg);
-    svgText(svg, x(g), H - 6, g === 0 ? "0" : ord(g), { "text-anchor": "middle", "font-size": 11 });
-  }
-  svgText(svg, x(50), 10, "Percentile vs. your age & sex  (50th = typical)", { "text-anchor": "middle", "font-size": 11 });
-  keys.forEach((k, i) => {
-    const t = R.tests[k], y = top + i * rowH, tr = tierOf(t.p);
-    svgText(svg, L - 10, y + rowH / 2 + 4, TESTS[k].short, { "text-anchor": "end", fill: cssVar("--text"), "font-size": 12.5 });
-    S("path", { d: roundRectPath(x(0), y + 7, Math.max(4, x(t.p) - x(0)), rowH - 14, 0, 4), fill: tierColor(t.p) }, svg);
-    svgText(svg, x(t.p) + 6, y + rowH / 2 + 4, `${ord(t.p)} · ${tr.icon ? tr.icon + " " : ""}${tr.label}`, { fill: cssVar("--text"), "font-size": 12 });
-    const hit = S("rect", { x: 0, y, width: W, height: rowH, fill: "transparent" }, svg);
-    hover(hit, () => `<b>${TESTS[k].name}</b><br>Your result: ${k === "pushups" && t.raw != null ? t.raw + " reps" : valStr(k, t.v)}<br>Percentile: <b>${ord(t.p)}</b> (${tr.label})<br>Typical (50th) for you: ${valStr(k, valueAt(k, 50, R.d.sex, R.d.age))}`);
-  });
-  return svg;
-}
-
-/* ---- chart 2: bullet strip per test ---- */
+/* ---- bullet strip per test ---- */
 function bulletStrip(k, t, s, a) {
   const W = 300, H = 46, pad = 6, low = TESTS[k].better === "low";
   const svg = S("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${TESTS[k].name} rating bands` });
@@ -82,7 +55,7 @@ function bulletStrip(k, t, s, a) {
   return svg;
 }
 
-/* ---- chart 3: your result vs. age norms ---- */
+/* ---- your result vs. age norms ---- */
 function ageNormChart(k, R) {
   const s = R.d.sex, a = R.d.age, t = R.tests[k];
   const W = 680, H = 300, L = 48, Rt = 16, T = 16, B = 34;
@@ -139,7 +112,7 @@ function ageNormChart(k, R) {
 }
 function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
 
-/* ---- chart 4: body-fat estimates on category scale ---- */
+/* ---- body-fat estimates on category scale ---- */
 function bodyFatChart(R) {
   const s = R.d.sex, a = R.d.age, M = R.metrics;
   const W = 680, H = 128, L = 16, Rt = 16, xmax = s === "m" ? 40 : 50;
@@ -172,7 +145,7 @@ function bodyFatChart(R) {
   return wrap;
 }
 
-/* ---- chart 5: heart-rate zones ---- */
+/* ---- heart-rate zones ---- */
 function hrZones(R) {
   const M = R.metrics, rhr = R.d.rhr, max = M.hrMax;
   const pct = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0];

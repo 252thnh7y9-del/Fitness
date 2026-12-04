@@ -90,16 +90,8 @@ function render() {
     </div>
     <p class="sub" style="margin:12px 0 0">Scores are roughly the percentile you'd rank at among people of your age and sex. Each category averages its tests; the overall score averages the categories you filled in. ${tierKey()}</p>`);
 
-  // ---- percentile chart ----
   const tk = Object.keys(R.tests);
   if (tk.length) {
-    const c = card(`<h2>Fitness percentiles</h2><p class="sub">Where each result ranks among people your age and sex. Hover a bar for details.</p>`);
-    c.appendChild(percentileChart(R));
-    const det = document.createElement("details");
-    det.innerHTML = `<summary>Show as table</summary><table><thead><tr><th>Test</th><th>Result</th><th>Typical for you (50th)</th><th>Percentile</th><th>Rating</th></tr></thead><tbody>${
-      tk.map(k => { const t = R.tests[k]; return `<tr><td>${TESTS[k].name}</td><td class="num">${k === "pushups" ? t.raw + " reps" : valStr(k, t.v)}</td><td class="num">${valStr(k, valueAt(k, 50, d.sex, d.age))}</td><td class="num">${ord(t.p)}</td><td>${badge(t.p)}</td></tr>`; }).join("")}</tbody></table>`;
-    c.appendChild(det);
-
     // ---- test cards ----
     const tc = card(`<h2>Test details</h2><p class="sub">The colored strip shows the rating bands for your age and sex; the black marker is you. Hover a band to see its range.</p><div class="tests"></div>`);
     const grid = tc.querySelector(".tests");

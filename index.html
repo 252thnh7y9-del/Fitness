@@ -125,9 +125,15 @@
     </div>
     <div class="row">
       <div class="field">
-        <div class="lab"><label for="balance">One-leg stand (s)</label><button type="button" class="info" data-info="Stand on one leg, eyes open, hands on hips. Time how long until your raised foot touches down or your standing foot moves. Stop at 45 seconds." aria-label="About this field" aria-expanded="false">i</button></div>
-        <input id="balance" type="number" min="0" max="45" step="1">
+        <div class="lab"><label for="balance">One-leg stand (s)</label><button type="button" class="info" data-info="Stand on your preferred leg with your arms relaxed at your sides and the other foot off the floor. Close your eyes (if you chose eyes closed) and start timing. Stop when the raised foot touches down, the standing foot moves, you open your eyes, or you reach 120 seconds. (Protocol and norms: Morioka et al. 2012)" aria-label="About this field" aria-expanded="false">i</button></div>
+        <input id="balance" type="number" min="0" max="120" step="1">
       </div>
+      <div class="field">
+        <div class="lab"><label for="balType">Eyes</label><button type="button" class="info" data-info="Eyes closed is the better test for most adults: with eyes open, most people under 50 reach the 120 second limit, so it can't tell them apart. Eyes open suits people over about 60." aria-label="About this field" aria-expanded="false">i</button></div>
+        <select id="balType"><option value="closed">Closed</option><option value="open">Open</option></select>
+      </div>
+    </div>
+    <div class="row">
       <div class="field">
         <div class="lab"><label for="run">1.5-mile run time</label><button type="button" class="info" data-info="Your best-effort time for 1.5 miles (2.4 km) on flat ground, as minutes:seconds. Used to estimate VO₂max, and it&#x27;s much more accurate than the resting-heart-rate estimate." aria-label="About this field" aria-expanded="false">i</button></div>
         <input id="run" type="text" inputmode="numeric" placeholder="12:30">
@@ -158,6 +164,6 @@
 
 <div id="tip" role="tooltip"></div>
 
-<script src="assets/app.b9e3640ab8.js"></script>
+<script src="assets/app.10c9a43c17.js"></script>
 </body>
 </html>

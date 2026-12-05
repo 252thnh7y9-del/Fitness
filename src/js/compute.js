@@ -76,7 +76,9 @@ function compute(d) {
     if (s === "m" && d.pushType === "knees") { v = d.pushups / 1.6; note = `Converted to ≈${Math.round(v)} standard push-ups (men's norms use standard push-ups).`; }
     add("pushups", v, note); T.pushups.raw = d.pushups;
   }
-  add("pullups", d.pullups); add("situps", d.situps); add("grip", d.grip); add("srt", d.srt); add("balance", d.balance);
+  add("pullups", d.pullups); add("situps", d.situps); add("grip", d.grip); add("srt", d.srt);
+  const balKey = d.balType === "open" ? "balanceOpen" : "balance";
+  add(balKey, d.balance, d.balance >= BAL_CAP ? "You reached the 120 second limit, so your true percentile may be higher." : null);
 
   for (const c of ["cardio", "strength", "mobility"]) {
     const parts = Object.entries(T).filter(([k]) => TESTS[k].cat === c).map(([k, t]) => [t.p, k === "vo2" ? 2 : 1]);
@@ -91,7 +93,7 @@ function compute(d) {
   if (d.waist && ((s === "m" && d.waist > 102) || (s === "f" && d.waist > 88))) F.push(["warn", "Waist circumference is in the WHO 'substantially increased risk' range."]);
   if (T.pushups && s === "m" && d.pushType === "toes") F.push([d.pushups > 40 ? "good" : d.pushups < 10 ? "warn" : "info", `In a 10-year study of firefighters, men who could do more than 40 push-ups had a 96% lower risk of cardiovascular events than those who could do fewer than 10 (Yang et al. 2019, JAMA Netw Open). You did ${d.pushups}.`]);
   if (T.srt) F.push([d.srt < 3.5 ? "warn" : d.srt >= 8 ? "good" : "info", `Sitting-rising scores of 0–3 were linked to 5–6 times higher mortality than scores of 8–10 in adults aged 51–80 (Brito et al. 2012). Your score: ${d.srt}.`]);
-  if (T.balance && a >= 50 && d.balance < 10) F.push(["warn", "Being unable to stand on one leg for 10 seconds was linked to an 84% higher risk of death over ~7 years in people aged 51–75 (Araújo et al. 2022, BJSM)."]);
+  if (T.balanceOpen && a >= 50 && d.balance < 10) F.push(["warn", "Being unable to stand on one leg for 10 seconds was linked to an 84% higher risk of death over ~7 years in people aged 51–75 (Araújo et al. 2022, BJSM)."]);
   if (T.vo2) F.push([T.vo2.p < 25 ? "warn" : T.vo2.p >= 75 ? "good" : "info", `Cardiorespiratory fitness is one of the strongest predictors of lifespan: in 122,007 patients, the lowest-fitness group had about 5 times the mortality of the highest (Mandsager et al. 2018, JAMA Netw Open). Your estimated fitness is at the ${ord(T.vo2.p)} percentile.`]);
   if (T.grip && T.grip.p < 15) F.push(["warn", "Low grip strength predicts all-cause and cardiovascular mortality; each 5 kg lower grip was linked to a 16% higher risk of death (Leong et al. 2015, PURE study, Lancet)."]);
   if (d.rhr && d.rhr > 80) F.push(["warn", "Resting heart rates above 80 bpm are associated with higher cardiovascular and all-cause mortality (Zhang et al. 2016, CMAJ meta-analysis)."]);

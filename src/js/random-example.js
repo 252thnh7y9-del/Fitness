@@ -46,7 +46,7 @@ function randomPerson(units) {
     situps: String(Math.round(val("situps"))),
     grip: String(roundTo(val("grip"), 0.5)),
     srt: String(clamp(roundTo(val("srt"), 0.5), 0, 10)),
-    balance: String(Math.min(45, Math.round(val("balance")))),
+    balance: String(clamp(Math.round(val("balance")), 1, BAL_CAP)), balType: "closed",
     run: (sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`)(Math.round(runMin * 60)),
     hFt: "", hIn: "", hCm: "",
   };

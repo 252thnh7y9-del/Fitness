@@ -30,9 +30,15 @@ const GRIP_MED = {
   f: [[20,29],[30,31],[40,30],[50,28],[60,24],[70,20],[80,16],[90,13]],
 };
 const GRIP_SD = { m: [[30,8.5],[80,7]], f: [[30,5.5],[80,4.5]] };
-// One-leg stand, eyes open (s, 45 s cap): Springer et al. 2007 (J Geriatr Phys Ther).
-const BAL_MEAN = [[30,43],[45,40.5],[55,37],[65,27],[75,15],[85,6]];
-const BAL_SD = [[30,4],[45,8],[55,11],[65,14],[75,12],[85,7]];
+// One-leg stand (s, 120 s cap), men and women combined: Morioka et al. 2012 (Curr Gerontol Geriatr Res,
+// n=1,241 Japanese people aged 2-92), decade means and SDs read from Figure 3, placed at mid-decade.
+const BAL_OPEN = { mean: [[16,118],[25,119],[35,118.5],[45,110],[55,101.5],[65,62.5],[75,35.5],[85,9],[95,5]],
+                   sd:   [[16,6.5],[25,5.5],[35,7],[45,19],[55,19.5],[65,30.5],[75,15],[85,6],[95,4.5]] };
+const BAL_CLOSED = { mean: [[16,93],[25,79],[35,61],[45,55],[55,36.5],[65,27],[75,16],[85,3],[95,1]],
+                     sd:   [[16,32],[25,34],[35,34],[45,31],[55,21.5],[65,14.5],[75,9.5],[85,2.8],[95,1.2]] };
+const BAL_CAP = 120;
+// A time at the 120 s cap scores as the share of people below it, so it's a lower bound on your percentile.
+const balPct = N => (v, s, a) => 100 * Phi((Math.min(v, BAL_CAP) - interp(N.mean, a)) / interp(N.sd, a));
 // Pull-ups: no large population norm study exists; anchors approximated from military / fitness test data.
 const PULL = { m: [[0,0],[1,10],[4,30],[8,50],[12,70],[16,85],[22,96],[30,99.5]],
                f: [[0,0],[1,45],[3,65],[6,82],[10,93],[15,99.5]] };
@@ -94,12 +100,16 @@ const TESTS = {
     src: "Brito, Araújo et al. 2012 (Eur J Prev Cardiol)",
   },
   balance: {
-    about: "How long you can stand on one leg with your eyes open, a measure of static balance. Balance declines with age, and poor balance is linked to falls and higher mortality.",
-    name: "One-leg stand", short: "Balance", unit: "s", cat: "mobility", better: "high",
-    range: [0, 45], dec: 0,
-    pct: (v, s, a) => { const p = 100 * Phi((v - interp(BAL_MEAN, a)) / interp(BAL_SD, a));
-      return v >= 45 ? Math.max(p, 85) : p; },
-    src: "Springer et al. 2007",
+    about: "How long you can stand on one leg with your eyes closed, a measure of static balance. Without sight, your body has to rely on the inner ear and the sense of position in your feet and joints. Balance declines steadily with age, and poor balance is linked to falls and higher mortality.",
+    name: "One-leg stand, eyes closed", short: "Balance (eyes closed)", unit: "s", cat: "mobility", better: "high",
+    range: [0, BAL_CAP], dec: 0, pct: balPct(BAL_CLOSED),
+    src: "Morioka et al. 2012 (Curr Gerontol Geriatr Res); 1,241 Japanese people aged 2–92, men and women combined",
+  },
+  balanceOpen: {
+    about: "How long you can stand on one leg with your eyes open, a measure of static balance. Most adults under 50 reach the 120 second limit, so this version mainly separates people over about 60. Poor balance is linked to falls and higher mortality.",
+    name: "One-leg stand, eyes open", short: "Balance (eyes open)", unit: "s", cat: "mobility", better: "high",
+    range: [0, BAL_CAP], dec: 0, pct: balPct(BAL_OPEN),
+    src: "Morioka et al. 2012 (Curr Gerontol Geriatr Res); 1,241 Japanese people aged 2–92, men and women combined",
   },
 };
 const getPct = (k, v, s, a) => clamp(TESTS[k].pct(v, s, a), 0.5, 99.5);

@@ -17,7 +17,8 @@ function bfScore(s, a, bf) {
 }
 const bmiScore = b => interp([[15,10],[17,40],[18.5,70],[21,100],[24.9,85],[27,65],[30,38],[35,15],[40,3]], b);
 const whtrScore = r => interp([[0.33,40],[0.40,85],[0.45,100],[0.50,78],[0.55,50],[0.60,28],[0.70,5]], r);
-const briScore = b => interp([[1.5,40],[3.41,75],[4.45,100],[5.46,95],[6.91,55],[9,18],[12,3]], b);
+// BRI is a fixed function of waist-to-height ratio (Thomas et al. 2013): BRI = 364.2 − 365.5·√(1 − (WHtR/π)²).
+const briFromWhtr = r => 364.2 - 365.5 * Math.sqrt(1 - (r / Math.PI) ** 2);
 const ffmiScore = (s, f) => interp(s === "m" ? [[14,10],[16,25],[17.5,45],[19,62],[20.5,78],[22,90],[24,98]]
                                               : [[11,10],[12.5,25],[14,45],[15.5,62],[17,78],[18.5,90],[20,98]], f);
 function bmiCat(b) { return b < 18.5 ? "Underweight" : b < 25 ? "Healthy weight" : b < 30 ? "Overweight" : b < 35 ? "Obesity class I" : b < 40 ? "Obesity class II" : "Obesity class III"; }
@@ -83,12 +84,13 @@ const BODY_BANDS = {
                         : [[55,72,4,"Low risk"],[72,80,3,"Low risk"],[80,88,2,"Increased risk"],[88,98,1,"Substantially increased risk"],[98,125,0,"Substantially increased risk"]],
   whr: s => s === "m" ? [[0.70,0.80,4,"Low risk"],[0.80,0.85,3,"Low risk"],[0.85,0.90,2,"Moderate risk"],[0.90,0.95,1,"High risk"],[0.95,1.10,0,"High risk"]]
                       : [[0.60,0.75,4,"Low risk"],[0.75,0.80,3,"Low risk"],[0.80,0.85,2,"Moderate risk"],[0.85,0.90,1,"High risk"],[0.90,1.05,0,"High risk"]],
-  bri: [[1,2.5,1,"Very low (higher mortality)"],[2.5,3.41,2,"Low (higher mortality)"],[3.41,4.45,3,"Below lowest-risk range"],
-        [4.45,5.46,4,"Lowest-risk range"],[5.46,6.2,3,"Slightly elevated"],[6.2,6.91,2,"Elevated"],[6.91,8.5,1,"High (higher mortality)"],[8.5,12,0,"Very high (highest mortality)"]],
   absiz: [[-2.5,-0.868,4,"Very low"],[-0.868,-0.272,3,"Low"],[-0.272,0.229,2,"Average"],[0.229,0.798,1,"High"],[0.798,2.5,0,"Very high"]],
   ffmi: s => s === "m" ? [[13,16,0,"Very low muscle"],[16,17.5,1,"Low muscle"],[17.5,19,2,"Average"],[19,21,3,"Above average"],[21,27,4,"High muscle"]]
                        : [[10,13,0,"Very low muscle"],[13,14,1,"Low muscle"],[14,15.5,2,"Average"],[15.5,17,3,"Above average"],[17,23,4,"High muscle"]],
 };
+// BRI is waist-to-height ratio on another scale, so its bands are the WHtR bands converted to BRI;
+// otherwise the two cards could rate the same waist differently.
+BODY_BANDS.bri = BODY_BANDS.whtr.map(([lo, hi, t, name]) => [+briFromWhtr(lo).toFixed(2), +briFromWhtr(hi).toFixed(2), t, name]);
 function bandAt(bands, v) {
   for (const b of bands) if (v < b[1]) return b;
   return bands[bands.length - 1];

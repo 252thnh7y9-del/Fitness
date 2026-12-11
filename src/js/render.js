@@ -27,7 +27,7 @@ const CARD_ABOUT = {
   "Waist-to-hip ratio":
     "Your waist divided by your hips. It shows how much of your fat sits around your middle rather than your hips; more around the middle means higher risk.",
   "Body Roundness Index":
-    "The Body Roundness Index estimates how round your body is from your waist and height, as a proxy for body and belly fat. Both very low and high values are linked to higher mortality.",
+    "The Body Roundness Index estimates how round your body is from your waist and height, as a proxy for body and belly fat. It's waist-to-height ratio on a different scale, so higher values mean more belly fat.",
   "ABSI z-score":
     "A Body Shape Index measures how large your waist is for your height and weight, capturing belly fat that BMI misses. The z-score compares you with US adults of your age and sex; higher means a larger waist than typical.",
   "Lean mass / fat mass":
@@ -133,7 +133,7 @@ function render() {
         `WHO: increased risk above ${cmU(t1)}, substantially increased above ${cmU(t2)} ${imp ? "in" : "cm"}.`, cmU));
     }
     if (M.whr != null) { const cut = S_ === "m" ? 0.90 : 0.85; tiles.push(bandTile("Waist-to-hip ratio", fmt(M.whr, 2), "", B.whr(S_), M.whr, null, `WHO: at or above ${cut} means substantially increased risk.`, v => fmt(v, 2))); }
-    if (M.bri != null) tiles.push(bandTile("Body Roundness Index", fmt(M.bri, 2), "", B.bri, M.bri, null, "Bands follow mortality by BRI group; lowest at 4.45–5.46, higher at both ends (Zhang et al. 2024, JAMA Netw Open).", v => +v.toFixed(2) + ""));
+    if (M.bri != null) tiles.push(bandTile("Body Roundness Index", fmt(M.bri, 2), "", B.bri, M.bri, null, "BRI is calculated from waist and height only, so it carries the same information as waist-to-height ratio, and its bands are the waist-to-height bands converted to BRI (0.5 ≈ BRI 3.4). In a US study of 32,995 adults, the very lowest BRI group also had higher death rates (Zhang et al. 2024, JAMA Netw Open), but that likely reflects illness, smoking and weight loss rather than slimness itself, as with a low BMI, so it isn't scored as extra risk here.", v => +v.toFixed(2) + ""));
     if (M.absiZ != null) { const g = absiGroup(M.absiZ);
       tiles.push(bandTile("ABSI z-score", (M.absiZ >= 0 ? "+" : "−") + Math.abs(M.absiZ).toFixed(2), "", B.absiz, M.absiZ, null,
         `ABSI ${M.absi.toFixed(5)} vs. reference ${M.absiMean.toFixed(5)} ± ${M.absiSd.toFixed(5)} (${S_ === "m" ? "men" : "women"}, age ${M.absiAge === 85 ? "85+" : M.absiAge}; Krakauer &amp; Krakauer 2012, NHANES 1999–2004). A reference risk group, not a diagnosis or a personal probability of death.`, v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(3))); }
